@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 import '../../shared/documentation/sql_docs.dart';
-import '../../shared/utils/theme.dart';
+import 'package:dblite/theme/theme.dart';
+import '../../routes/app_routes.dart';
 
 class DocsDetailScreen extends StatelessWidget {
   const DocsDetailScreen({super.key});
@@ -21,9 +23,9 @@ class DocsDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     // Retrieve SqlDocModel passed in arguments
-    final doc = ModalRoute.of(context)!.settings.arguments as SqlDocModel;
+    final doc = GoRouterState.of(context).extra as SqlDocModel;
 
     return Scaffold(
       appBar: AppBar(
@@ -53,9 +55,12 @@ class DocsDetailScreen extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 6.h,
+                  ),
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withOpacity(0.08),
+                    color: AppTheme.primaryColor.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10.r),
                   ),
                   child: Text(
@@ -101,7 +106,9 @@ class DocsDetailScreen extends StatelessWidget {
             if (doc.examples.isNotEmpty) ...[
               _buildSectionHeader(context, 'Real-World Examples'),
               SizedBox(height: 12.h),
-              ...doc.examples.map((example) => _buildExampleWidget(context, example, isDark)),
+              ...doc.examples.map(
+                (example) => _buildExampleWidget(context, example, isDark),
+              ),
               SizedBox(height: 16.h),
             ],
 
@@ -109,7 +116,14 @@ class DocsDetailScreen extends StatelessWidget {
             if (doc.tips.isNotEmpty) ...[
               _buildSectionHeader(context, 'Tips & Best Practices'),
               SizedBox(height: 10.h),
-              ...doc.tips.map((tip) => _buildInfoBullet(context, tip, Icons.check_circle_outline, AppTheme.accentColor)),
+              ...doc.tips.map(
+                (tip) => _buildInfoBullet(
+                  context,
+                  tip,
+                  Icons.check_circle_outline,
+                  AppTheme.accentColor,
+                ),
+              ),
               SizedBox(height: 24.h),
             ],
 
@@ -117,7 +131,9 @@ class DocsDetailScreen extends StatelessWidget {
             if (doc.warnings.isNotEmpty) ...[
               _buildSectionHeader(context, 'Warnings'),
               SizedBox(height: 10.h),
-              ...doc.warnings.map((warning) => _buildWarningCard(context, warning, isDark)),
+              ...doc.warnings.map(
+                (warning) => _buildWarningCard(context, warning, isDark),
+              ),
               SizedBox(height: 24.h),
             ],
 
@@ -131,27 +147,27 @@ class DocsDetailScreen extends StatelessWidget {
                 children: doc.relatedCommands.map((commandName) {
                   return ActionChip(
                     label: Text(commandName),
-                    backgroundColor: isDark ? AppTheme.darkSurface : Colors.black.withOpacity(0.04),
+                    backgroundColor: isDark
+                        ? AppTheme.darkSurface
+                        : Colors.black.withValues(alpha: 0.04),
                     side: BorderSide(
-                      color: isDark ? Colors.white10 : Colors.black10,
+                      color: isDark ? Colors.white10 : Colors.black12,
                     ),
                     onPressed: () {
                       // Lookup the target model
                       final targetDoc = SqlDocs.allDocs.firstWhere(
-                        (d) => d.title.toLowerCase() == commandName.toLowerCase(),
+                        (d) =>
+                            d.title.toLowerCase() == commandName.toLowerCase(),
                         orElse: () => SqlDocs.allDocs.firstWhere(
-                          (d) => d.id.toLowerCase() == commandName.toLowerCase(),
+                          (d) =>
+                              d.id.toLowerCase() == commandName.toLowerCase(),
                           orElse: () => doc,
                         ),
                       );
-                      
+
                       if (targetDoc != doc) {
                         // Push a new detail screen
-                        Navigator.pushNamed(
-                          context,
-                          '/docs/detail',
-                          arguments: targetDoc,
-                        );
+                        context.goToDocsDetail(targetDoc);
                       }
                     },
                   );
@@ -176,13 +192,22 @@ class DocsDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildCodeBox(BuildContext context, String code, String label, bool isDark) {
+  Widget _buildCodeBox(
+    BuildContext context,
+    String code,
+    String label,
+    bool isDark,
+  ) {
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF020617) : const Color(0xFFF1F5F9), // Slate 950 / Slate 100
+        color: isDark
+            ? const Color(0xFF020617)
+            : const Color(0xFFF1F5F9), // Slate 950 / Slate 100
         borderRadius: BorderRadius.circular(12.r),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.05),
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.05)
+              : Colors.black.withValues(alpha: 0.05),
         ),
       ),
       child: Stack(
@@ -195,7 +220,9 @@ class DocsDetailScreen extends StatelessWidget {
                 fontFamily: 'monospace',
                 fontSize: 12.sp,
                 height: 1.4,
-                color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0F172A), // Sky 400 / Slate 900
+                color: isDark
+                    ? const Color(0xFF38BDF8)
+                    : const Color(0xFF0F172A), // Sky 400 / Slate 900
               ),
             ),
           ),
@@ -213,7 +240,11 @@ class DocsDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildExampleWidget(BuildContext context, SqlDocExample example, bool isDark) {
+  Widget _buildExampleWidget(
+    BuildContext context,
+    SqlDocExample example,
+    bool isDark,
+  ) {
     return Padding(
       padding: EdgeInsets.only(bottom: 20.h),
       child: Column(
@@ -233,10 +264,12 @@ class DocsDetailScreen extends StatelessWidget {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
             decoration: BoxDecoration(
-              color: isDark ? Colors.white.withOpacity(0.01) : Colors.black.withOpacity(0.01),
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.01)
+                  : Colors.black.withValues(alpha: 0.01),
               borderRadius: BorderRadius.circular(8.r),
               border: Border.all(
-                color: isDark ? Colors.white10 : Colors.black10,
+                color: isDark ? Colors.white10 : Colors.black12,
               ),
             ),
             child: Row(
@@ -265,24 +298,25 @@ class DocsDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoBullet(BuildContext context, String text, IconData icon, Color color) {
+  Widget _buildInfoBullet(
+    BuildContext context,
+    String text,
+    IconData icon,
+    Color color,
+  ) {
     return Padding(
       padding: EdgeInsets.only(bottom: 8.h),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            icon,
-            size: 18.r,
-            color: color,
-          ),
+          Icon(icon, size: 18.r, color: color),
           SizedBox(width: 10.w),
           Expanded(
             child: Text(
               text,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                height: 1.4,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(height: 1.4),
             ),
           ),
         ],
@@ -290,16 +324,18 @@ class DocsDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildWarningCard(BuildContext context, String warningText, bool isDark) {
+  Widget _buildWarningCard(
+    BuildContext context,
+    String warningText,
+    bool isDark,
+  ) {
     return Container(
       margin: EdgeInsets.only(bottom: 8.h),
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: AppTheme.errorColor.withOpacity(0.05),
+        color: AppTheme.errorColor.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: AppTheme.errorColor.withOpacity(0.2),
-        ),
+        border: Border.all(color: AppTheme.errorColor.withValues(alpha: 0.2)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

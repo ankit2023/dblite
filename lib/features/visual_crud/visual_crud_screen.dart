@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../shared/utils/theme.dart';
+import 'package:go_router/go_router.dart';
+import 'package:dblite/theme/theme.dart';
 import '../database_explorer/explorer_state.dart';
 import '../database_explorer/schema_models.dart';
 import 'crud_form_fields.dart';
@@ -19,7 +20,7 @@ class _VisualCrudScreenState extends ConsumerState<VisualCrudScreen> {
   late String _tableName;
   Map<String, Object?>? _originalRow; // original row data (if editing)
   bool _isInit = false;
-  
+
   final Map<String, TextEditingController> _controllers = {};
   final Map<String, bool> _nullFlags = {};
   List<ColumnSchemaModel> _columns = [];
@@ -28,10 +29,10 @@ class _VisualCrudScreenState extends ConsumerState<VisualCrudScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_isInit) {
-      final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+      final args = GoRouterState.of(context).extra as Map<String, dynamic>;
       _tableName = args['table'] as String;
       _originalRow = args['row'] as Map<String, Object?>?;
-      
+
       _loadColumnsAndPrefill();
       _isInit = true;
     }
@@ -69,7 +70,7 @@ class _VisualCrudScreenState extends ConsumerState<VisualCrudScreen> {
         if (col.defaultValue != null) {
           // Strip enclosing quotes from default value if present
           var defVal = col.defaultValue!;
-          if ((defVal.startsWith("'") && defVal.endsWith("'")) || 
+          if ((defVal.startsWith("'") && defVal.endsWith("'")) ||
               (defVal.startsWith('"') && defVal.endsWith('"'))) {
             defVal = defVal.substring(1, defVal.length - 1);
           }
@@ -92,7 +93,8 @@ class _VisualCrudScreenState extends ConsumerState<VisualCrudScreen> {
 
       // Handle autoincrement pk on insert: skip it
       final isEditMode = _originalRow != null;
-      final isAutoIncrementPk = col.isPrimaryKey && col.type.contains('INT') && !isEditMode;
+      final isAutoIncrementPk =
+          col.isPrimaryKey && col.type.contains('INT') && !isEditMode;
       if (isAutoIncrementPk) continue;
 
       if (isNull) {
@@ -107,7 +109,9 @@ class _VisualCrudScreenState extends ConsumerState<VisualCrudScreen> {
         // Parse types to match SQLite storage classes
         if (col.type.contains('INT')) {
           valuesMap[colName] = int.tryParse(textValue) ?? 0;
-        } else if (col.type.contains('REAL') || col.type.contains('NUM') || col.type.contains('DOUBLE')) {
+        } else if (col.type.contains('REAL') ||
+            col.type.contains('NUM') ||
+            col.type.contains('DOUBLE')) {
           valuesMap[colName] = double.tryParse(textValue) ?? 0.0;
         } else {
           valuesMap[colName] = textValue;
@@ -120,13 +124,22 @@ class _VisualCrudScreenState extends ConsumerState<VisualCrudScreen> {
       if (_originalRow == null) {
         await crudController.insertRecord(_tableName, valuesMap);
       } else {
-        await crudController.updateRecord(_tableName, valuesMap, _originalRow!, _columns);
+        await crudController.updateRecord(
+          _tableName,
+          valuesMap,
+          _originalRow!,
+          _columns,
+        );
       }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(_originalRow == null ? 'Record added successfully' : 'Record updated successfully'),
+            content: Text(
+              _originalRow == null
+                  ? 'Record added successfully'
+                  : 'Record updated successfully',
+            ),
             backgroundColor: AppTheme.accentColor,
           ),
         );
@@ -168,7 +181,7 @@ class _VisualCrudScreenState extends ConsumerState<VisualCrudScreen> {
         loading: () => const Center(child: CircularProgressIndicator()),
         orElse: () => SafeArea(
           child: Column(
-            stretch: true,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Content Scroll View
               Expanded(
@@ -188,7 +201,7 @@ class _VisualCrudScreenState extends ConsumerState<VisualCrudScreen> {
                           ),
                         ),
                         SizedBox(height: 16.h),
-                        
+
                         CrudFormFields(
                           columns: _columns,
                           initialRow: _originalRow,
@@ -216,7 +229,9 @@ class _VisualCrudScreenState extends ConsumerState<VisualCrudScreen> {
                   color: Theme.of(context).cardColor,
                   border: Border(
                     top: BorderSide(
-                      color: Theme.of(context).dividerColor.withOpacity(0.1),
+                      color: Theme.of(
+                        context,
+                      ).dividerColor.withValues(alpha: 0.1),
                     ),
                   ),
                 ),
@@ -227,7 +242,9 @@ class _VisualCrudScreenState extends ConsumerState<VisualCrudScreen> {
                         onPressed: () => Navigator.pop(context),
                         style: OutlinedButton.styleFrom(
                           padding: EdgeInsets.symmetric(vertical: 14.h),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
                         ),
                         child: const Text('Cancel'),
                       ),
@@ -242,7 +259,10 @@ class _VisualCrudScreenState extends ConsumerState<VisualCrudScreen> {
                         ),
                         child: Text(
                           isEditMode ? 'Update' : 'Insert',
-                          style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),

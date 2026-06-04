@@ -84,15 +84,10 @@ class WorkspaceNotifier extends StateNotifier<WorkspaceState> {
   DbService get _dbService => _ref.read(dbServiceProvider);
   SharedPreferences get _prefs => _ref.read(sharedPreferencesProvider);
 
-  String _getHistoryKey(String dbPath) {
-    return 'dblite_history_${dbPath.hashCode}';
-  }
-
   // Load query history for the active database
   void _loadHistoryForDb(String dbPath) {
     try {
-      final key = _getHistoryKey(dbPath);
-      final jsonString = _prefs.getString(key);
+      final jsonString = _prefs.getQueryHistory(dbPath);
       if (jsonString != null) {
         final List<dynamic> jsonList = jsonDecode(jsonString);
         state = state.copyWith(
@@ -111,9 +106,8 @@ class WorkspaceNotifier extends StateNotifier<WorkspaceState> {
   // Save history to SharedPreferences
   Future<void> _saveHistoryForDb(String dbPath) async {
     try {
-      final key = _getHistoryKey(dbPath);
       final jsonString = jsonEncode(state.history.map((h) => h.toJson()).toList());
-      await _prefs.setString(key, jsonString);
+      await _prefs.setQueryHistory(dbPath, jsonString);
     } catch (_) {}
   }
 
@@ -197,7 +191,7 @@ class WorkspaceNotifier extends StateNotifier<WorkspaceState> {
     if (activePath == null) return;
     
     state = state.copyWith(history: []);
-    await _prefs.remove(_getHistoryKey(activePath));
+    await _prefs.removeQueryHistory(activePath);
   }
 }
 

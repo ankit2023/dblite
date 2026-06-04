@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../shared/utils/theme.dart';
+import 'package:dblite/theme/theme.dart';
 
 class AutocompleteOverlay extends StatefulWidget {
   final TextEditingController controller;
@@ -44,27 +44,33 @@ class _AutocompleteOverlayState extends State<AutocompleteOverlay> {
 
   void _onTextChanged() {
     if (!mounted) return;
-    
+
     final text = widget.controller.text;
     final selectionIndex = widget.controller.selection.start;
-    
+
     if (selectionIndex <= 0) {
       setState(() => _filteredMatches = []);
       return;
     }
 
     final currentWord = _getCurrentWord(text, selectionIndex).toUpperCase();
-    if (currentWord.isEmpty || currentWord.length < 1) {
+    if (currentWord.isEmpty) {
       setState(() => _filteredMatches = []);
       return;
     }
 
     final matches = widget.suggestions
-        .where((s) => s.toUpperCase().startsWith(currentWord) && s.toUpperCase() != currentWord)
+        .where(
+          (s) =>
+              s.toUpperCase().startsWith(currentWord) &&
+              s.toUpperCase() != currentWord,
+        )
         .toList();
-    
+
     setState(() {
-      _filteredMatches = matches.take(15).toList(); // limit to top 15 suggestions
+      _filteredMatches = matches
+          .take(15)
+          .toList(); // limit to top 15 suggestions
     });
   }
 
@@ -81,18 +87,18 @@ class _AutocompleteOverlayState extends State<AutocompleteOverlay> {
     final selection = widget.controller.selection;
     final beforeCursor = text.substring(0, selection.start);
     final afterCursor = text.substring(selection.end);
-    
+
     // Find the start index of the current word
     // We search backwards for any character that is a word separator
     final wordRegExp = RegExp(r'[\s(),;=+\-*/]');
     final lastSeparatorIndex = beforeCursor.lastIndexOf(wordRegExp);
-    
-    final prefix = lastSeparatorIndex != -1 
+
+    final prefix = lastSeparatorIndex != -1
         ? beforeCursor.substring(0, lastSeparatorIndex + 1)
         : '';
-        
+
     final newText = '$prefix$suggestion $afterCursor';
-    
+
     widget.controller.value = TextEditingValue(
       text: newText,
       selection: TextSelection.collapsed(
@@ -118,8 +124,8 @@ class _AutocompleteOverlayState extends State<AutocompleteOverlay> {
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkSurface : Colors.white,
         border: Border(
-          top: BorderSide(color: isDark ? Colors.white10 : Colors.black10),
-          bottom: BorderSide(color: isDark ? Colors.white10 : Colors.black10),
+          top: BorderSide(color: isDark ? Colors.white10 : Colors.black12),
+          bottom: BorderSide(color: isDark ? Colors.white10 : Colors.black12),
         ),
       ),
       child: ListView.builder(
@@ -139,14 +145,16 @@ class _AutocompleteOverlayState extends State<AutocompleteOverlay> {
                 padding: EdgeInsets.symmetric(horizontal: 12.w),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: isKeyword 
-                      ? AppTheme.primaryColor.withOpacity(0.08) 
-                      : (isDark ? Colors.white.withOpacity(0.04) : Colors.black.withOpacity(0.03)),
+                  color: isKeyword
+                      ? AppTheme.primaryColor.withValues(alpha: 0.08)
+                      : (isDark
+                            ? Colors.white.withValues(alpha: 0.04)
+                            : Colors.black.withValues(alpha: 0.03)),
                   borderRadius: BorderRadius.circular(8.r),
                   border: Border.all(
-                    color: isKeyword 
-                        ? AppTheme.primaryColor.withOpacity(0.2) 
-                        : (isDark ? Colors.white10 : Colors.black10),
+                    color: isKeyword
+                        ? AppTheme.primaryColor.withValues(alpha: 0.2)
+                        : (isDark ? Colors.white10 : Colors.black12),
                   ),
                 ),
                 child: Text(
@@ -155,7 +163,9 @@ class _AutocompleteOverlayState extends State<AutocompleteOverlay> {
                     fontFamily: isKeyword ? 'monospace' : null,
                     fontSize: 12.sp,
                     fontWeight: isKeyword ? FontWeight.bold : FontWeight.normal,
-                    color: isKeyword ? AppTheme.primaryColor : (isDark ? Colors.white70 : Colors.black87),
+                    color: isKeyword
+                        ? AppTheme.primaryColor
+                        : (isDark ? Colors.white70 : Colors.black87),
                   ),
                 ),
               ),

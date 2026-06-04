@@ -5,8 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../shared/utils/theme.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:dblite/theme/theme.dart';
+import '../../routes/app_routes.dart';
 import 'create_db_modal.dart';
+import 'theme_settings_modal.dart';
 import 'dashboard_state.dart';
 import 'recent_db_model.dart';
 
@@ -35,14 +38,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       if (result != null && result.files.single.path != null) {
         final path = result.files.single.path!;
         final name = result.files.single.name.toLowerCase();
-        
+
         // Basic check for SQLite extensions
-        if (!name.endsWith('.db') && !name.endsWith('.sqlite') && !name.endsWith('.sqlite3') && !name.endsWith('.db3')) {
+        if (context.mounted &&
+            !name.endsWith('.db') &&
+            !name.endsWith('.sqlite') &&
+            !name.endsWith('.sqlite3') &&
+            !name.endsWith('.db3')) {
           final proceed = await showDialog<bool>(
             context: context,
             builder: (context) => AlertDialog(
               title: const Text('Warning'),
-              content: const Text('The chosen file does not have a standard SQLite file extension (.db, .sqlite, .sqlite3). Do you still want to open it?'),
+              content: const Text(
+                'The chosen file does not have a standard SQLite file extension (.db, .sqlite, .sqlite3). Do you still want to open it?',
+              ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context, false),
@@ -60,7 +69,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
         final controller = ref.read(dashboardControllerProvider.notifier);
         await controller.openDatabaseFile(path);
-        
+
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -80,14 +89,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   // Pick and import database
   Future<void> _pickAndImportDb(WidgetRef ref, BuildContext context) async {
     try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.any,
-      );
+      final result = await FilePicker.platform.pickFiles(type: FileType.any);
       if (result != null && result.files.single.path != null) {
         final path = result.files.single.path!;
         final controller = ref.read(dashboardControllerProvider.notifier);
         await controller.importDatabaseFile(path);
-        
+
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -122,7 +129,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   // Action Dialogs
   Future<void> _showRenameDialog(BuildContext context, RecentDbModel db) async {
-    final controller = TextEditingController(text: db.name.replaceAll(RegExp(r'\.(db|sqlite|sqlite3)$'), ''));
+    final controller = TextEditingController(
+      text: db.name.replaceAll(RegExp(r'\.(db|sqlite|sqlite3)$'), ''),
+    );
     final formKey = GlobalKey<FormState>();
 
     await showDialog(
@@ -138,8 +147,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               suffixText: '.db',
             ),
             validator: (value) {
-              if (value == null || value.trim().isEmpty) return 'Please enter a name';
-              if (RegExp(r'[<>:"/\\|?*]').hasMatch(value)) return 'Contains invalid characters';
+              if (value == null || value.trim().isEmpty) {
+                return 'Please enter a name';
+              }
+              if (RegExp(r'[<>:"/\\|?*]').hasMatch(value)) {
+                return 'Contains invalid characters';
+              }
               return null;
             },
           ),
@@ -153,12 +166,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             onPressed: () async {
               if (!formKey.currentState!.validate()) return;
               try {
-                await ref.read(dashboardControllerProvider.notifier).renameDatabase(db.path, controller.text.trim());
+                await ref
+                    .read(dashboardControllerProvider.notifier)
+                    .renameDatabase(db.path, controller.text.trim());
                 if (context.mounted) Navigator.pop(context);
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(e.toString()), backgroundColor: AppTheme.errorColor),
+                    SnackBar(
+                      content: Text(e.toString()),
+                      backgroundColor: AppTheme.errorColor,
+                    ),
                   );
                 }
               }
@@ -170,8 +188,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
-  Future<void> _showDuplicateDialog(BuildContext context, RecentDbModel db) async {
-    final controller = TextEditingController(text: '${db.name.replaceAll(RegExp(r'\.(db|sqlite|sqlite3)$'), '')}_copy');
+  Future<void> _showDuplicateDialog(
+    BuildContext context,
+    RecentDbModel db,
+  ) async {
+    final controller = TextEditingController(
+      text: '${db.name.replaceAll(RegExp(r'\.(db|sqlite|sqlite3)$'), '')}_copy',
+    );
     final formKey = GlobalKey<FormState>();
 
     await showDialog(
@@ -187,8 +210,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               suffixText: '.db',
             ),
             validator: (value) {
-              if (value == null || value.trim().isEmpty) return 'Please enter a name';
-              if (RegExp(r'[<>:"/\\|?*]').hasMatch(value)) return 'Contains invalid characters';
+              if (value == null || value.trim().isEmpty) {
+                return 'Please enter a name';
+              }
+              if (RegExp(r'[<>:"/\\|?*]').hasMatch(value)) {
+                return 'Contains invalid characters';
+              }
               return null;
             },
           ),
@@ -202,12 +229,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             onPressed: () async {
               if (!formKey.currentState!.validate()) return;
               try {
-                await ref.read(dashboardControllerProvider.notifier).duplicateDatabase(db.path, controller.text.trim());
+                await ref
+                    .read(dashboardControllerProvider.notifier)
+                    .duplicateDatabase(db.path, controller.text.trim());
                 if (context.mounted) Navigator.pop(context);
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(e.toString()), backgroundColor: AppTheme.errorColor),
+                    SnackBar(
+                      content: Text(e.toString()),
+                      backgroundColor: AppTheme.errorColor,
+                    ),
                   );
                 }
               }
@@ -219,12 +251,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
-  Future<void> _showDeleteConfirm(BuildContext context, RecentDbModel db) async {
+  Future<void> _showDeleteConfirm(
+    BuildContext context,
+    RecentDbModel db,
+  ) async {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Database?'),
-        content: Text('Are you sure you want to permanently delete "${db.name}" from storage? This action CANNOT be undone.'),
+        content: Text(
+          'Are you sure you want to permanently delete "${db.name}" from storage? This action CANNOT be undone.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -240,10 +277,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
 
     if (proceed == true) {
-      await ref.read(dashboardControllerProvider.notifier).deleteDatabasePermanently(db.path);
+      await ref
+          .read(dashboardControllerProvider.notifier)
+          .deleteDatabasePermanently(db.path);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Deleted "${db.name}" permanently'), backgroundColor: AppTheme.errorColor),
+          SnackBar(
+            content: Text('Deleted "${db.name}" permanently'),
+            backgroundColor: AppTheme.errorColor,
+          ),
         );
       }
     }
@@ -274,7 +316,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           children: [
             // Header Section with Gradient Card
             _buildHeader(context, isDark),
-            
+
             // Search and Sort Bar
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
@@ -285,7 +327,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       height: 44.h,
                       child: TextField(
                         controller: _searchController,
-                        onChanged: (val) => ref.read(dashboardSearchQueryProvider.notifier).state = val,
+                        onChanged: (val) =>
+                            ref
+                                    .read(dashboardSearchQueryProvider.notifier)
+                                    .state =
+                                val,
                         decoration: InputDecoration(
                           hintText: 'Search databases...',
                           prefixIcon: Icon(Icons.search, size: 20.r),
@@ -295,7 +341,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                   icon: Icon(Icons.clear, size: 18.r),
                                   onPressed: () {
                                     _searchController.clear();
-                                    ref.read(dashboardSearchQueryProvider.notifier).state = '';
+                                    ref
+                                            .read(
+                                              dashboardSearchQueryProvider
+                                                  .notifier,
+                                            )
+                                            .state =
+                                        '';
                                   },
                                 )
                               : null,
@@ -305,7 +357,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ),
                   SizedBox(width: 12.w),
                   PopupMenuButton<DbSortType>(
-                    icon: Icon(Icons.sort, color: AppTheme.primaryColor, size: 24.r),
+                    icon: Icon(
+                      Icons.sort,
+                      color: AppTheme.primaryColor,
+                      size: 24.r,
+                    ),
                     tooltip: 'Sort list',
                     onSelected: (type) {
                       ref.read(dashboardSortTypeProvider.notifier).state = type;
@@ -315,7 +371,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         value: DbSortType.lastOpened,
                         child: Row(
                           children: [
-                            Icon(Icons.access_time, size: 18.r, color: sortType == DbSortType.lastOpened ? AppTheme.primaryColor : null),
+                            Icon(
+                              Icons.access_time,
+                              size: 18.r,
+                              color: sortType == DbSortType.lastOpened
+                                  ? AppTheme.primaryColor
+                                  : null,
+                            ),
                             SizedBox(width: 8.w),
                             const Text('Last Opened'),
                           ],
@@ -325,7 +387,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         value: DbSortType.created,
                         child: Row(
                           children: [
-                            Icon(Icons.calendar_today, size: 18.r, color: sortType == DbSortType.created ? AppTheme.primaryColor : null),
+                            Icon(
+                              Icons.calendar_today,
+                              size: 18.r,
+                              color: sortType == DbSortType.created
+                                  ? AppTheme.primaryColor
+                                  : null,
+                            ),
                             SizedBox(width: 8.w),
                             const Text('Date Created'),
                           ],
@@ -335,7 +403,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         value: DbSortType.name,
                         child: Row(
                           children: [
-                            Icon(Icons.sort_by_alpha, size: 18.r, color: sortType == DbSortType.name ? AppTheme.primaryColor : null),
+                            Icon(
+                              Icons.sort_by_alpha,
+                              size: 18.r,
+                              color: sortType == DbSortType.name
+                                  ? AppTheme.primaryColor
+                                  : null,
+                            ),
                             SizedBox(width: 8.w),
                             const Text('Name'),
                           ],
@@ -345,7 +419,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         value: DbSortType.size,
                         child: Row(
                           children: [
-                            Icon(Icons.data_usage, size: 18.r, color: sortType == DbSortType.size ? AppTheme.primaryColor : null),
+                            Icon(
+                              Icons.data_usage,
+                              size: 18.r,
+                              color: sortType == DbSortType.size
+                                  ? AppTheme.primaryColor
+                                  : null,
+                            ),
                             SizedBox(width: 8.w),
                             const Text('File Size'),
                           ],
@@ -362,7 +442,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               child: recentDbs.isEmpty
                   ? _buildEmptyState(context, isDark)
                   : RefreshIndicator(
-                      onRefresh: () => ref.read(dashboardControllerProvider.notifier).refreshList(),
+                      onRefresh: () => ref
+                          .read(dashboardControllerProvider.notifier)
+                          .refreshList(),
                       child: ListView.builder(
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         itemCount: recentDbs.length,
@@ -371,7 +453,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           return _buildDbCard(context, db, isDark)
                               .animate()
                               .fade(duration: 200.ms, delay: (index * 40).ms)
-                              .slideY(begin: 0.1, end: 0, duration: 250.ms, curve: Curves.easeOut);
+                              .slideY(
+                                begin: 0.1,
+                                end: 0,
+                                duration: 250.ms,
+                                curve: Curves.easeOut,
+                              );
                         },
                       ),
                     ),
@@ -393,7 +480,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -425,18 +512,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ],
               ),
               IconButton(
-                icon: Icon(
-                  isDark ? Icons.light_mode : Icons.dark_mode,
-                  color: AppTheme.primaryColor,
-                ),
+                icon: const Icon(Icons.palette_outlined),
                 onPressed: () {
-                  // Toggle active theme
+                  ThemeSettingsModal.show(context);
                 },
               ),
             ],
           ),
           SizedBox(height: 24.h),
-          
+
           // Quick Action Cards
           Row(
             children: [
@@ -494,7 +578,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ),
                   onTap: () {
                     // Navigate to documentation
-                    Navigator.pushNamed(context, '/docs');
+                    context.goToDocs();
                   },
                 ),
               ),
@@ -522,7 +606,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           borderRadius: BorderRadius.circular(16.r),
           boxShadow: [
             BoxShadow(
-              color: gradient.colors.first.withOpacity(0.3),
+              color: gradient.colors.first.withValues(alpha: 0.3),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -533,7 +617,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             Container(
               padding: EdgeInsets.all(8.r),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: Colors.white, size: 22.r),
@@ -553,10 +637,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ),
                   Text(
                     subtitle,
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 9.sp,
-                    ),
+                    style: TextStyle(color: Colors.white70, fontSize: 9.sp),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -570,16 +651,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildDbCard(BuildContext context, RecentDbModel db, bool isDark) {
-    final lastOpenedStr = DateFormat('MMM dd, yyyy · HH:mm').format(db.lastOpenedAt);
-    
+    final lastOpenedStr = DateFormat(
+      'MMM dd, yyyy · HH:mm',
+    ).format(db.lastOpenedAt);
+
     return Card(
       margin: EdgeInsets.only(bottom: 12.h),
       child: InkWell(
         onTap: () async {
           try {
-            await ref.read(dashboardControllerProvider.notifier).openDatabaseFile(db.path);
+            await ref
+                .read(dashboardControllerProvider.notifier)
+                .openDatabaseFile(db.path);
             if (context.mounted) {
-              Navigator.pushNamed(context, '/explorer');
+              context.goToExplorer();
             }
           } catch (e) {
             if (context.mounted) {
@@ -597,7 +682,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 width: 48.r,
                 height: 48.r,
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withOpacity(0.1),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -607,7 +692,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ),
               ),
               SizedBox(width: 16.w),
-              
+
               // Metadata
               Expanded(
                 child: Column(
@@ -618,9 +703,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         Expanded(
                           child: Text(
                             db.name,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.bold),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -654,14 +738,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ],
                 ),
               ),
-              
+
               // Actions Options Menu
               PopupMenuButton<String>(
                 icon: Icon(Icons.more_vert, size: 20.r),
                 onSelected: (value) {
                   switch (value) {
                     case 'pin':
-                      ref.read(dashboardControllerProvider.notifier).togglePin(db.path);
+                      ref
+                          .read(dashboardControllerProvider.notifier)
+                          .togglePin(db.path);
                       break;
                     case 'rename':
                       _showRenameDialog(context, db);
@@ -670,10 +756,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       _showDuplicateDialog(context, db);
                       break;
                     case 'share':
-                      Share.shareXFiles([XFile(db.path)], text: 'SQLite database backup: ${db.name}');
+                      Share.shareXFiles([
+                        XFile(db.path),
+                      ], text: 'SQLite database backup: ${db.name}');
                       break;
                     case 'remove':
-                      ref.read(dashboardControllerProvider.notifier).removeRecent(db.path);
+                      ref
+                          .read(dashboardControllerProvider.notifier)
+                          .removeRecent(db.path);
                       break;
                     case 'delete':
                       _showDeleteConfirm(context, db);
@@ -685,7 +775,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     value: 'pin',
                     child: Row(
                       children: [
-                        Icon(db.isPinned ? Icons.pin_drop : Icons.push_pin, size: 18.r),
+                        Icon(
+                          db.isPinned ? Icons.pin_drop : Icons.push_pin,
+                          size: 18.r,
+                        ),
                         SizedBox(width: 8.w),
                         Text(db.isPinned ? 'Unpin' : 'Pin'),
                       ],
@@ -735,9 +828,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     value: 'delete',
                     child: Row(
                       children: [
-                        Icon(Icons.delete_forever, size: 18.r, color: AppTheme.errorColor),
+                        Icon(
+                          Icons.delete_forever,
+                          size: 18.r,
+                          color: AppTheme.errorColor,
+                        ),
                         SizedBox(width: 8.w),
-                        const Text('Delete from Device', style: TextStyle(color: AppTheme.errorColor)),
+                        const Text(
+                          'Delete from Device',
+                          style: TextStyle(color: AppTheme.errorColor),
+                        ),
                       ],
                     ),
                   ),
@@ -761,19 +861,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             Container(
               padding: EdgeInsets.all(24.r),
               decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withOpacity(0.05),
+                color: AppTheme.primaryColor.withValues(alpha: 0.05),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.folder_off_outlined,
                 size: 64.r,
-                color: AppTheme.primaryColor.withOpacity(0.5),
+                color: AppTheme.primaryColor.withValues(alpha: 0.5),
               ),
             ),
             SizedBox(height: 20.h),
             Text(
               'No Databases Found',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 18.sp),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontSize: 18.sp),
               textAlign: TextAlign.center,
             ),
             SizedBox(height: 8.h),

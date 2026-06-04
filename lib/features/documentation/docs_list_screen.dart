@@ -3,7 +3,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../shared/documentation/sql_docs.dart';
-import '../../shared/utils/theme.dart';
+import 'package:dblite/theme/theme.dart';
+import '../../routes/app_routes.dart';
 import 'docs_state.dart';
 
 class DocsListScreen extends ConsumerStatefulWidget {
@@ -27,7 +28,7 @@ class _DocsListScreenState extends ConsumerState<DocsListScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final docs = ref.watch(filteredDocsProvider);
     final activeCategory = ref.watch(docsCategoryFilterProvider);
-    
+
     // Get unique categories list
     final categories = ['All', ...SqlDocs.categories];
 
@@ -46,7 +47,8 @@ class _DocsListScreenState extends ConsumerState<DocsListScreen> {
             padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
             child: TextField(
               controller: _searchController,
-              onChanged: (val) => ref.read(docsSearchQueryProvider.notifier).state = val,
+              onChanged: (val) =>
+                  ref.read(docsSearchQueryProvider.notifier).state = val,
               decoration: InputDecoration(
                 hintText: 'Search SQL commands...',
                 prefixIcon: const Icon(Icons.search),
@@ -72,9 +74,10 @@ class _DocsListScreenState extends ConsumerState<DocsListScreen> {
               itemCount: categories.length,
               itemBuilder: (context, index) {
                 final category = categories[index];
-                final isSelected = (category == 'All' && activeCategory == null) || 
-                                    activeCategory == category;
-                
+                final isSelected =
+                    (category == 'All' && activeCategory == null) ||
+                    activeCategory == category;
+
                 return Padding(
                   padding: EdgeInsets.symmetric(horizontal: 4.w),
                   child: FilterChip(
@@ -82,25 +85,31 @@ class _DocsListScreenState extends ConsumerState<DocsListScreen> {
                       category,
                       style: TextStyle(
                         fontSize: 12.sp,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                        color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
+                        fontWeight: isSelected
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                        color: isSelected
+                            ? Colors.white
+                            : (isDark ? Colors.white70 : Colors.black87),
                       ),
                     ),
                     selected: isSelected,
                     selectedColor: AppTheme.primaryColor,
                     checkmarkColor: Colors.white,
-                    backgroundColor: isDark ? AppTheme.darkSurface : Colors.black.withOpacity(0.04),
+                    backgroundColor: isDark
+                        ? AppTheme.darkSurface
+                        : Colors.black.withValues(alpha: 0.04),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20.r),
                       side: BorderSide(
-                        color: isSelected 
-                            ? AppTheme.primaryColor 
-                            : (isDark ? Colors.white10 : Colors.black10),
+                        color: isSelected
+                            ? AppTheme.primaryColor
+                            : (isDark ? Colors.white10 : Colors.black12),
                         width: 1,
                       ),
                     ),
                     onSelected: (selected) {
-                      ref.read(docsCategoryFilterProvider.notifier).state = 
+                      ref.read(docsCategoryFilterProvider.notifier).state =
                           (category == 'All') ? null : category;
                     },
                   ),
@@ -115,14 +124,22 @@ class _DocsListScreenState extends ConsumerState<DocsListScreen> {
             child: docs.isEmpty
                 ? _buildEmptyState(isDark)
                 : ListView.builder(
-                    padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 20.w,
+                      vertical: 8.h,
+                    ),
                     itemCount: docs.length,
                     itemBuilder: (context, index) {
                       final doc = docs[index];
                       return _buildDocCard(context, doc, isDark)
                           .animate()
                           .fade(duration: 200.ms, delay: (index * 30).ms)
-                          .slideY(begin: 0.1, end: 0, duration: 250.ms, curve: Curves.easeOut);
+                          .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration: 250.ms,
+                            curve: Curves.easeOut,
+                          );
                     },
                   ),
           ),
@@ -136,11 +153,7 @@ class _DocsListScreenState extends ConsumerState<DocsListScreen> {
       margin: EdgeInsets.only(bottom: 12.h),
       child: InkWell(
         onTap: () {
-          Navigator.pushNamed(
-            context, 
-            '/docs/detail', 
-            arguments: doc,
-          );
+          context.goToDocsDetail(doc);
         },
         borderRadius: BorderRadius.circular(16.r),
         child: Padding(
@@ -160,9 +173,12 @@ class _DocsListScreenState extends ConsumerState<DocsListScreen> {
                     ),
                   ),
                   Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 8.w,
+                      vertical: 4.h,
+                    ),
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withOpacity(0.08),
+                      color: AppTheme.primaryColor.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(8.r),
                     ),
                     child: Text(
@@ -187,16 +203,20 @@ class _DocsListScreenState extends ConsumerState<DocsListScreen> {
                 overflow: TextOverflow.ellipsis,
               ),
               SizedBox(height: 12.h),
-              
+
               // Syntax preview
               Container(
                 width: double.infinity,
                 padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.black26 : Colors.black.withOpacity(0.02),
+                  color: isDark
+                      ? Colors.black26
+                      : Colors.black.withValues(alpha: 0.02),
                   borderRadius: BorderRadius.circular(8.r),
                   border: Border.all(
-                    color: isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.05),
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.05)
+                        : Colors.black.withValues(alpha: 0.05),
                   ),
                 ),
                 child: Text(

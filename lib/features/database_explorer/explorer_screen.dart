@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../shared/utils/theme.dart';
+import 'package:dblite/theme/theme.dart';
+import '../../routes/app_routes.dart';
 import 'explorer_state.dart';
 
 class ExplorerScreen extends ConsumerStatefulWidget {
@@ -11,7 +12,8 @@ class ExplorerScreen extends ConsumerStatefulWidget {
   ConsumerState<ExplorerScreen> createState() => _ExplorerScreenState();
 }
 
-class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTickerProviderStateMixin {
+class _ExplorerScreenState extends ConsumerState<ExplorerScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final _searchController = TextEditingController();
   String _searchQuery = '';
@@ -30,7 +32,10 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
   }
 
   // Dialogs
-  Future<void> _showRenameTableDialog(BuildContext context, String oldName) async {
+  Future<void> _showRenameTableDialog(
+    BuildContext context,
+    String oldName,
+  ) async {
     final controller = TextEditingController(text: oldName);
     final formKey = GlobalKey<FormState>();
 
@@ -59,12 +64,17 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
             onPressed: () async {
               if (!formKey.currentState!.validate()) return;
               try {
-                await ref.read(explorerProvider.notifier).renameTable(oldName, controller.text.trim());
+                await ref
+                    .read(explorerProvider.notifier)
+                    .renameTable(oldName, controller.text.trim());
                 if (context.mounted) Navigator.pop(context);
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(e.toString()), backgroundColor: AppTheme.errorColor),
+                    SnackBar(
+                      content: Text(e.toString()),
+                      backgroundColor: AppTheme.errorColor,
+                    ),
                   );
                 }
               }
@@ -76,12 +86,19 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
     );
   }
 
-  Future<void> _showDropConfirm(BuildContext context, String name, String type, VoidCallback onConfirm) async {
+  Future<void> _showDropConfirm(
+    BuildContext context,
+    String name,
+    String type,
+    VoidCallback onConfirm,
+  ) async {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Drop $type?'),
-        content: Text('Are you sure you want to permanently drop the $type "$name"? All containing data will be lost forever.'),
+        content: Text(
+          'Are you sure you want to permanently drop the $type "$name"? All containing data will be lost forever.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -101,13 +118,19 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
         onConfirm();
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Dropped $type "$name"'), backgroundColor: AppTheme.errorColor),
+            SnackBar(
+              content: Text('Dropped $type "$name"'),
+              backgroundColor: AppTheme.errorColor,
+            ),
           );
         }
       } catch (e) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error: $e'), backgroundColor: AppTheme.errorColor),
+            SnackBar(
+              content: Text('Error: $e'),
+              backgroundColor: AppTheme.errorColor,
+            ),
           );
         }
       }
@@ -128,10 +151,12 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
               child: Container(
                 padding: EdgeInsets.all(12.r),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF020617) : const Color(0xFFF1F5F9),
+                  color: isDark
+                      ? const Color(0xFF020617)
+                      : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(8.r),
                   border: Border.all(
-                    color: isDark ? Colors.white10 : Colors.black10,
+                    color: isDark ? Colors.white10 : Colors.black12,
                   ),
                 ),
                 child: Text(
@@ -169,9 +194,11 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
         .where((v) => v.toLowerCase().contains(_searchQuery.toLowerCase()))
         .toList();
     final filteredIndexes = state.indexes
-        .where((i) =>
-            i['name']!.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-            i['table']!.toLowerCase().contains(_searchQuery.toLowerCase()))
+        .where(
+          (i) =>
+              i['name']!.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+              i['table']!.toLowerCase().contains(_searchQuery.toLowerCase()),
+        )
         .toList();
 
     return Scaffold(
@@ -193,7 +220,7 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           // Go to SQL Workspace
-          Navigator.pushNamed(context, '/workspace');
+          context.goToWorkspace();
         },
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
@@ -234,7 +261,8 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
               child: state.isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : RefreshIndicator(
-                      onRefresh: () => ref.read(explorerProvider.notifier).refreshSchema(),
+                      onRefresh: () =>
+                          ref.read(explorerProvider.notifier).refreshSchema(),
                       child: TabBarView(
                         controller: _tabController,
                         children: [
@@ -251,9 +279,17 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
     );
   }
 
-  Widget _buildTablesTab(List<String> tables, ExplorerState state, bool isDark) {
+  Widget _buildTablesTab(
+    List<String> tables,
+    ExplorerState state,
+    bool isDark,
+  ) {
     if (tables.isEmpty) {
-      return _buildEmptyTabState('No Tables Found', Icons.table_chart_outlined, isDark);
+      return _buildEmptyTabState(
+        'No Tables Found',
+        Icons.table_chart_outlined,
+        isDark,
+      );
     }
 
     return ListView.builder(
@@ -268,22 +304,25 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
           margin: EdgeInsets.only(bottom: 10.h),
           child: InkWell(
             onTap: () {
-              Navigator.pushNamed(
-                context,
-                '/explorer/table',
-                arguments: table,
-              );
+              context.goToTableDetail(table);
             },
             borderRadius: BorderRadius.circular(16.r),
             child: ListTile(
-              contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 16.w,
+                vertical: 4.h,
+              ),
               leading: Container(
                 padding: EdgeInsets.all(8.r),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withOpacity(0.08),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.08),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.table_chart, color: AppTheme.primaryColor, size: 20.r),
+                child: Icon(
+                  Icons.table_chart,
+                  color: AppTheme.primaryColor,
+                  size: 20.r,
+                ),
               ),
               title: Text(
                 table,
@@ -291,7 +330,10 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
               ),
               subtitle: Text(
                 '$recordCount rows',
-                style: TextStyle(fontSize: 12.sp, color: isDark ? Colors.white38 : Colors.black54),
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  color: isDark ? Colors.white38 : Colors.black54,
+                ),
               ),
               trailing: PopupMenuButton<String>(
                 icon: const Icon(Icons.more_vert),
@@ -313,19 +355,38 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
                 itemBuilder: (context) => [
                   const PopupMenuItem(
                     value: 'sql',
-                    child: Row(children: [Icon(Icons.code, size: 18), SizedBox(width: 8), Text('Show SQL')]),
+                    child: Row(
+                      children: [
+                        Icon(Icons.code, size: 18),
+                        SizedBox(width: 8),
+                        Text('Show SQL'),
+                      ],
+                    ),
                   ),
                   const PopupMenuItem(
                     value: 'rename',
-                    child: Row(children: [Icon(Icons.edit, size: 18), SizedBox(width: 8), Text('Rename Table')]),
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit, size: 18),
+                        SizedBox(width: 8),
+                        Text('Rename Table'),
+                      ],
+                    ),
                   ),
                   PopupMenuItem(
                     value: 'drop',
                     child: Row(
                       children: [
-                        Icon(Icons.delete_forever, size: 18, color: AppTheme.errorColor),
+                        Icon(
+                          Icons.delete_forever,
+                          size: 18,
+                          color: AppTheme.errorColor,
+                        ),
                         const SizedBox(width: 8),
-                        const Text('Drop Table', style: TextStyle(color: AppTheme.errorColor)),
+                        const Text(
+                          'Drop Table',
+                          style: TextStyle(color: AppTheme.errorColor),
+                        ),
                       ],
                     ),
                   ),
@@ -340,7 +401,11 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
 
   Widget _buildViewsTab(List<String> views, ExplorerState state, bool isDark) {
     if (views.isEmpty) {
-      return _buildEmptyTabState('No Views Found', Icons.dashboard_outlined, isDark);
+      return _buildEmptyTabState(
+        'No Views Found',
+        Icons.dashboard_outlined,
+        isDark,
+      );
     }
 
     return ListView.builder(
@@ -353,14 +418,21 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
         return Card(
           margin: EdgeInsets.only(bottom: 10.h),
           child: ListTile(
-            contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: 16.w,
+              vertical: 4.h,
+            ),
             leading: Container(
               padding: EdgeInsets.all(8.r),
               decoration: BoxDecoration(
-                color: Colors.purple.withOpacity(0.08),
+                color: Colors.purple.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.dashboard, color: Colors.purple, size: 20),
+              child: const Icon(
+                Icons.dashboard,
+                color: Colors.purple,
+                size: 20,
+              ),
             ),
             title: Text(
               view,
@@ -368,7 +440,10 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
             ),
             subtitle: Text(
               'Virtual Table',
-              style: TextStyle(fontSize: 11.sp, color: isDark ? Colors.white38 : Colors.black54),
+              style: TextStyle(
+                fontSize: 11.sp,
+                color: isDark ? Colors.white38 : Colors.black54,
+              ),
             ),
             trailing: PopupMenuButton<String>(
               icon: const Icon(Icons.more_vert),
@@ -387,15 +462,28 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
               itemBuilder: (context) => [
                 const PopupMenuItem(
                   value: 'sql',
-                  child: Row(children: [Icon(Icons.code, size: 18), SizedBox(width: 8), Text('Show SQL')]),
+                  child: Row(
+                    children: [
+                      Icon(Icons.code, size: 18),
+                      SizedBox(width: 8),
+                      Text('Show SQL'),
+                    ],
+                  ),
                 ),
                 PopupMenuItem(
                   value: 'drop',
                   child: Row(
                     children: [
-                      Icon(Icons.delete_forever, size: 18, color: AppTheme.errorColor),
+                      Icon(
+                        Icons.delete_forever,
+                        size: 18,
+                        color: AppTheme.errorColor,
+                      ),
                       const SizedBox(width: 8),
-                      const Text('Drop View', style: TextStyle(color: AppTheme.errorColor)),
+                      const Text(
+                        'Drop View',
+                        style: TextStyle(color: AppTheme.errorColor),
+                      ),
                     ],
                   ),
                 ),
@@ -407,9 +495,17 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
     );
   }
 
-  Widget _buildIndexesTab(List<Map<String, String>> indexes, ExplorerState state, bool isDark) {
+  Widget _buildIndexesTab(
+    List<Map<String, String>> indexes,
+    ExplorerState state,
+    bool isDark,
+  ) {
     if (indexes.isEmpty) {
-      return _buildEmptyTabState('No Indexes Found', Icons.tag_outlined, isDark);
+      return _buildEmptyTabState(
+        'No Indexes Found',
+        Icons.tag_outlined,
+        isDark,
+      );
     }
 
     return ListView.builder(
@@ -424,11 +520,14 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
         return Card(
           margin: EdgeInsets.only(bottom: 10.h),
           child: ListTile(
-            contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: 16.w,
+              vertical: 4.h,
+            ),
             leading: Container(
               padding: EdgeInsets.all(8.r),
               decoration: BoxDecoration(
-                color: Colors.amber.withOpacity(0.08),
+                color: Colors.amber.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.tag, color: Colors.amber, size: 20),
@@ -439,7 +538,10 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
             ),
             subtitle: Text(
               'Indexed Table: $table',
-              style: TextStyle(fontSize: 11.sp, color: isDark ? Colors.white38 : Colors.black54),
+              style: TextStyle(
+                fontSize: 11.sp,
+                color: isDark ? Colors.white38 : Colors.black54,
+              ),
             ),
             trailing: PopupMenuButton<String>(
               icon: const Icon(Icons.more_vert),
@@ -458,15 +560,28 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
               itemBuilder: (context) => [
                 const PopupMenuItem(
                   value: 'sql',
-                  child: Row(children: [Icon(Icons.code, size: 18), SizedBox(width: 8), Text('Show SQL')]),
+                  child: Row(
+                    children: [
+                      Icon(Icons.code, size: 18),
+                      SizedBox(width: 8),
+                      Text('Show SQL'),
+                    ],
+                  ),
                 ),
                 PopupMenuItem(
                   value: 'drop',
                   child: Row(
                     children: [
-                      Icon(Icons.delete_forever, size: 18, color: AppTheme.errorColor),
+                      Icon(
+                        Icons.delete_forever,
+                        size: 18,
+                        color: AppTheme.errorColor,
+                      ),
                       const SizedBox(width: 8),
-                      const Text('Drop Index', style: TextStyle(color: AppTheme.errorColor)),
+                      const Text(
+                        'Drop Index',
+                        style: TextStyle(color: AppTheme.errorColor),
+                      ),
                     ],
                   ),
                 ),
@@ -491,7 +606,11 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> with SingleTick
           SizedBox(height: 12.h),
           Text(
             title,
-            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold, color: isDark ? Colors.white38 : Colors.black38),
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.bold,
+              color: isDark ? Colors.white38 : Colors.black38,
+            ),
           ),
         ],
       ),

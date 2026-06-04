@@ -1,6 +1,6 @@
+import 'package:dblite/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../shared/utils/theme.dart';
 import '../database_explorer/schema_models.dart';
 
 class CrudFormFields extends StatelessWidget {
@@ -27,10 +27,11 @@ class CrudFormFields extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: columns.map((col) {
         final isEditMode = initialRow != null;
-        final isAutoIncrementPk = col.isPrimaryKey && 
-            col.type.contains('INT') && 
+        final isAutoIncrementPk =
+            col.isPrimaryKey &&
+            col.type.contains('INT') &&
             !isEditMode; // typical SQLite autoincrement pattern on inserts
-        
+
         final controller = controllers[col.name];
         final isNull = nullFlags[col.name] ?? false;
 
@@ -41,10 +42,14 @@ class CrudFormFields extends StatelessWidget {
           child: Container(
             padding: EdgeInsets.all(12.r),
             decoration: BoxDecoration(
-              color: isDark ? Colors.white.withOpacity(0.01) : Colors.black.withOpacity(0.01),
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.01)
+                  : Colors.black.withValues(alpha: 0.01),
               borderRadius: BorderRadius.circular(12.r),
               border: Border.all(
-                color: isDark ? Colors.white.withOpacity(0.04) : Colors.black.withOpacity(0.04),
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.04)
+                    : Colors.black.withValues(alpha: 0.04),
               ),
             ),
             child: Column(
@@ -61,12 +66,18 @@ class CrudFormFields extends StatelessWidget {
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13.sp,
-                            color: col.isPrimaryKey ? AppTheme.primaryColor : null,
+                            color: col.isPrimaryKey
+                                ? AppTheme.primaryColor
+                                : null,
                           ),
                         ),
                         if (col.isPrimaryKey) ...[
                           SizedBox(width: 4.w),
-                          Icon(Icons.key, size: 12.r, color: AppTheme.warningColor),
+                          Icon(
+                            Icons.key,
+                            size: 12.r,
+                            color: AppTheme.warningColor,
+                          ),
                         ],
                       ],
                     ),
@@ -85,11 +96,18 @@ class CrudFormFields extends StatelessWidget {
                 // Auto-increment placeholder
                 if (isAutoIncrementPk)
                   Container(
-                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 16.w,
+                      vertical: 12.h,
+                    ),
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.white.withOpacity(0.02) : Colors.black.withOpacity(0.02),
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.02)
+                          : Colors.black.withValues(alpha: 0.02),
                       borderRadius: BorderRadius.circular(8.r),
-                      border: Border.all(color: isDark ? Colors.white10 : Colors.black10),
+                      border: Border.all(
+                        color: isDark ? Colors.white10 : Colors.black12,
+                      ),
                     ),
                     child: Text(
                       'Auto-incrementing ID (Integer PRIMARY KEY)',
@@ -112,23 +130,32 @@ class CrudFormFields extends StatelessWidget {
                           keyboardType: _getKeyboardType(col.type),
                           maxLines: col.type.contains('TEXT') ? null : 1,
                           decoration: InputDecoration(
-                            hintText: isNull 
-                                ? 'NULL' 
-                                : (col.defaultValue != null ? 'Default: ${col.defaultValue}' : 'Enter ${col.type.toLowerCase()}'),
-                            fillColor: isNull 
-                                ? (isDark ? Colors.white10 : Colors.black.withOpacity(0.04))
+                            hintText: isNull
+                                ? 'NULL'
+                                : (col.defaultValue != null
+                                      ? 'Default: ${col.defaultValue}'
+                                      : 'Enter ${col.type.toLowerCase()}'),
+                            fillColor: isNull
+                                ? (isDark
+                                      ? Colors.white10
+                                      : Colors.black.withValues(alpha: 0.04))
                                 : null,
                           ),
                           validator: (value) {
                             if (isNull) return null;
-                            if (col.notNull && (value == null || value.trim().isEmpty) && col.defaultValue == null) {
+                            if (col.notNull &&
+                                (value == null || value.trim().isEmpty) &&
+                                col.defaultValue == null) {
                               return 'Field cannot be empty (NOT NULL constraint)';
                             }
                             if (value != null && value.isNotEmpty) {
-                              if (col.type.contains('INT') && int.tryParse(value) == null) {
+                              if (col.type.contains('INT') &&
+                                  int.tryParse(value) == null) {
                                 return 'Must be a valid integer';
                               }
-                              if ((col.type.contains('REAL') || col.type.contains('NUM')) && double.tryParse(value) == null) {
+                              if ((col.type.contains('REAL') ||
+                                      col.type.contains('NUM')) &&
+                                  double.tryParse(value) == null) {
                                 return 'Must be a valid numeric/real';
                               }
                             }
@@ -136,7 +163,7 @@ class CrudFormFields extends StatelessWidget {
                           },
                         ),
                       ),
-                      
+
                       // Null toggle checkbox
                       if (!col.notNull) ...[
                         SizedBox(width: 12.w),
@@ -144,7 +171,10 @@ class CrudFormFields extends StatelessWidget {
                           children: [
                             Text(
                               'Set NULL',
-                              style: TextStyle(fontSize: 9.sp, color: isDark ? Colors.white38 : Colors.black45),
+                              style: TextStyle(
+                                fontSize: 9.sp,
+                                color: isDark ? Colors.white38 : Colors.black45,
+                              ),
                             ),
                             SizedBox(
                               height: 24.r,
@@ -176,7 +206,10 @@ class CrudFormFields extends StatelessWidget {
     if (t.contains('INT')) {
       return TextInputType.number;
     }
-    if (t.contains('REAL') || t.contains('NUM') || t.contains('DOUBLE') || t.contains('FLOAT')) {
+    if (t.contains('REAL') ||
+        t.contains('NUM') ||
+        t.contains('DOUBLE') ||
+        t.contains('FLOAT')) {
       return const TextInputType.numberWithOptions(decimal: true, signed: true);
     }
     return TextInputType.multiline;

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../shared/utils/theme.dart';
+import 'package:dblite/theme/theme.dart';
 import 'dashboard_state.dart';
 
 class CreateDbModal extends ConsumerStatefulWidget {
@@ -57,7 +57,7 @@ class _CreateDbModalState extends ConsumerState<CreateDbModal> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -67,7 +67,9 @@ class _CreateDbModalState extends ConsumerState<CreateDbModal> {
           color: isDark ? AppTheme.darkBg : AppTheme.lightBg,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
           border: Border.all(
-            color: isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.05),
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.black.withValues(alpha: 0.05),
             width: 1,
           ),
         ),
@@ -90,14 +92,16 @@ class _CreateDbModalState extends ConsumerState<CreateDbModal> {
                 ),
               ),
               SizedBox(height: 18.h),
-              
+
               Text(
                 'Create New Database',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 18.sp),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontSize: 18.sp),
                 textAlign: TextAlign.center,
               ),
               SizedBox(height: 8.h),
-              
+
               Text(
                 'Create a clean, empty SQLite database. It will be stored securely in the application directory.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -109,15 +113,23 @@ class _CreateDbModalState extends ConsumerState<CreateDbModal> {
 
               if (_errorMessage != null) ...[
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 12.h,
+                  ),
                   decoration: BoxDecoration(
-                    color: AppTheme.errorColor.withOpacity(0.1),
+                    color: AppTheme.errorColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(color: AppTheme.errorColor.withOpacity(0.3)),
+                    border: Border.all(
+                      color: AppTheme.errorColor.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.error_outline, color: AppTheme.errorColor),
+                      const Icon(
+                        Icons.error_outline,
+                        color: AppTheme.errorColor,
+                      ),
                       SizedBox(width: 12.w),
                       Expanded(
                         child: Text(
@@ -162,10 +174,12 @@ class _CreateDbModalState extends ConsumerState<CreateDbModal> {
               Container(
                 padding: EdgeInsets.all(12.r),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withOpacity(0.02) : Colors.black.withOpacity(0.02),
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.02)
+                      : Colors.black.withValues(alpha: 0.02),
                   borderRadius: BorderRadius.circular(12.r),
                   border: Border.all(
-                    color: isDark ? Colors.white10 : Colors.black10,
+                    color: isDark ? Colors.white10 : Colors.black12,
                   ),
                 ),
                 child: Row(
@@ -182,18 +196,22 @@ class _CreateDbModalState extends ConsumerState<CreateDbModal> {
                         children: [
                           Text(
                             'Location: App Documents Sandbox',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12.sp,
-                            ),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12.sp,
+                                ),
                           ),
                           SizedBox(height: 2.h),
                           Text(
                             'Provides full read/write access. Safe from Android Scoped Storage restriction.',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: isDark ? Colors.white38 : Colors.black38,
-                              fontSize: 10.sp,
-                            ),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: isDark
+                                      ? Colors.white38
+                                      : Colors.black38,
+                                  fontSize: 10.sp,
+                                ),
                           ),
                         ],
                       ),
@@ -209,7 +227,9 @@ class _CreateDbModalState extends ConsumerState<CreateDbModal> {
                 style: ElevatedButton.styleFrom(
                   padding: EdgeInsets.symmetric(vertical: 14.h),
                   backgroundColor: AppTheme.primaryColor,
-                  disabledBackgroundColor: AppTheme.primaryColor.withOpacity(0.5),
+                  disabledBackgroundColor: AppTheme.primaryColor.withValues(
+                    alpha: 0.5,
+                  ),
                 ),
                 child: _isLoading
                     ? SizedBox(
@@ -217,7 +237,9 @@ class _CreateDbModalState extends ConsumerState<CreateDbModal> {
                         height: 20.r,
                         child: const CircularProgressIndicator(
                           strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
                         ),
                       )
                     : Text(

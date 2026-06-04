@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 import '../../shared/database/db_service.dart';
-import '../../shared/utils/theme.dart';
+import 'package:dblite/theme/theme.dart';
+import '../../routes/app_routes.dart';
 import 'explorer_state.dart';
+import 'schema_models.dart';
 
 class TableDetailScreen extends ConsumerStatefulWidget {
   const TableDetailScreen({super.key});
@@ -12,11 +15,12 @@ class TableDetailScreen extends ConsumerStatefulWidget {
   ConsumerState<TableDetailScreen> createState() => _TableDetailScreenState();
 }
 
-class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with SingleTickerProviderStateMixin {
+class _TableDetailScreenState extends ConsumerState<TableDetailScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   late String _tableName;
   bool _isInit = false;
-  
+
   // Data Viewer state
   bool _isLoadingData = false;
   List<Map<String, Object?>> _rows = [];
@@ -24,7 +28,7 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
   int _totalRows = 0;
   int _currentPage = 1;
   static const int _rowsPerPage = 20;
-  
+
   final _searchController = TextEditingController();
   String _searchQuery = '';
 
@@ -38,7 +42,7 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_isInit) {
-      _tableName = ModalRoute.of(context)!.settings.arguments as String;
+      _tableName = GoRouterState.of(context).extra as String;
       _loadTableData();
       _isInit = true;
     }
@@ -54,9 +58,9 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
   // Load records from SQLite with pagination and search
   Future<void> _loadTableData() async {
     setState(() => _isLoadingData = true);
-    
+
     final dbService = ref.read(dbServiceProvider);
-    
+
     try {
       // 1. Get Columns list
       final schemaState = ref.read(explorerProvider);
@@ -72,7 +76,7 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
         countSql += " WHERE $conditions";
         args = List.filled(_columns.length, q);
       }
-      
+
       final countResult = await dbService.db!.rawQuery(countSql, args);
       _totalRows = countResult.first['count'] as int? ?? 0;
 
@@ -82,13 +86,17 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
         final conditions = _columns.map((c) => "\"$c\" LIKE ?").join(" OR ");
         dataSql += " WHERE $conditions";
       }
-      dataSql += " LIMIT $_rowsPerPage OFFSET ${(_currentPage - 1) * _rowsPerPage}";
+      dataSql +=
+          " LIMIT $_rowsPerPage OFFSET ${(_currentPage - 1) * _rowsPerPage}";
 
       _rows = await dbService.db!.rawQuery(dataSql, args);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to load table data: $e'), backgroundColor: AppTheme.errorColor),
+          SnackBar(
+            content: Text('Failed to load table data: $e'),
+            backgroundColor: AppTheme.errorColor,
+          ),
         );
       }
       _rows = [];
@@ -104,10 +112,10 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
   Future<void> _deleteRecord(Map<String, Object?> row) async {
     final schemaState = ref.read(explorerProvider);
     final colsList = schemaState.tableSchemas[_tableName] ?? [];
-    
+
     // Find primary key columns
     final pkCols = colsList.where((c) => c.isPrimaryKey).toList();
-    
+
     // If no primary key, warn user and use all columns as identifier (composite)
     final identifyingCols = pkCols.isNotEmpty ? pkCols : colsList;
 
@@ -115,9 +123,14 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Row?'),
-        content: const Text('Are you sure you want to delete this row permanently?'),
+        content: const Text(
+          'Are you sure you want to delete this row permanently?',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: AppTheme.errorColor),
@@ -130,16 +143,20 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
     if (proceed == true) {
       final dbService = ref.read(dbServiceProvider);
       try {
-        final whereClause = identifyingCols.map((c) => "\"${c.name}\" = ?").join(" AND ");
-        final whereArgs = identifyingCols.map((c) => row[c.name]).toList();
-        
+        final whereClause = identifyingCols
+            .map((c) => "\"${c.name}\" = ?")
+            .join(" AND ");
+
         final sql = "DELETE FROM '$_tableName' WHERE $whereClause;";
         final result = await dbService.executeSql(sql);
-        
+
         if (result.isSuccess) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Row deleted successfully'), backgroundColor: AppTheme.accentColor),
+              const SnackBar(
+                content: Text('Row deleted successfully'),
+                backgroundColor: AppTheme.accentColor,
+              ),
             );
           }
           // Refresh lists
@@ -155,7 +172,12 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
             builder: (context) => AlertDialog(
               title: const Text('Delete Failed'),
               content: Text(e.toString()),
-              actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('OK'),
+                ),
+              ],
             ),
           );
         }
@@ -199,7 +221,9 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
   }
 
   Widget _buildDataViewerTab(bool isDark) {
-    final maxPage = (_totalRows / _rowsPerPage).ceil() == 0 ? 1 : (_totalRows / _rowsPerPage).ceil();
+    final maxPage = (_totalRows / _rowsPerPage).ceil() == 0
+        ? 1
+        : (_totalRows / _rowsPerPage).ceil();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -234,14 +258,7 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
               ElevatedButton.icon(
                 onPressed: () async {
                   // Navigate to Visual CRUD form screen for "Add row"
-                  await Navigator.pushNamed(
-                    context,
-                    '/crud',
-                    arguments: {
-                      'table': _tableName,
-                      'row': null, // null means Insert
-                    },
-                  );
+                  await context.goToCrud(tableName: _tableName, row: null);
                   _loadTableData();
                   ref.read(explorerProvider.notifier).refreshSchema();
                 },
@@ -249,7 +266,10 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
                 label: Text('Add Row', style: TextStyle(fontSize: 12.sp)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primaryColor,
-                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 8.h,
+                  ),
                 ),
               ),
             ],
@@ -263,100 +283,123 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
           child: _isLoadingData
               ? const Center(child: CircularProgressIndicator())
               : _rows.isEmpty
-                  ? Center(
-                      child: Text(
-                        _searchQuery.isEmpty ? 'Table is empty.' : 'No matching records found.',
-                        style: TextStyle(color: isDark ? Colors.white30 : Colors.black38),
+              ? Center(
+                  child: Text(
+                    _searchQuery.isEmpty
+                        ? 'Table is empty.'
+                        : 'No matching records found.',
+                    style: TextStyle(
+                      color: isDark ? Colors.white30 : Colors.black38,
+                    ),
+                  ),
+                )
+              : SingleChildScrollView(
+                  scrollDirection: Axis.vertical,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16.w,
+                        vertical: 8.h,
                       ),
-                    )
-                  : SingleChildScrollView(
-                      scrollDirection: Axis.vertical,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                          child: DataTable(
-                            headingRowColor: MaterialStateProperty.all(
-                              isDark ? Colors.white.withOpacity(0.04) : Colors.black.withOpacity(0.03),
+                      child: DataTable(
+                        headingRowColor: WidgetStateProperty.all(
+                          isDark
+                              ? Colors.white.withValues(alpha: 0.04)
+                              : Colors.black.withValues(alpha: 0.03),
+                        ),
+                        border: TableBorder.all(
+                          color: isDark ? Colors.white10 : Colors.black12,
+                          borderRadius: BorderRadius.circular(8.r),
+                        ),
+                        columnSpacing: 24.w,
+                        columns: [
+                          ..._columns.map(
+                            (col) => DataColumn(
+                              label: Text(
+                                col,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12.sp,
+                                  color: AppTheme.primaryColor,
+                                ),
+                              ),
                             ),
-                            border: TableBorder.all(
-                              color: isDark ? Colors.white10 : Colors.black10,
-                              borderRadius: BorderRadius.circular(8.r),
+                          ),
+                          const DataColumn(
+                            label: Text(
+                              'Actions',
+                              style: TextStyle(fontWeight: FontWeight.bold),
                             ),
-                            columnSpacing: 24.w,
-                            columns: [
-                              ..._columns.map((col) => DataColumn(
-                                    label: Text(
-                                      col,
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 12.sp,
-                                        color: AppTheme.primaryColor,
-                                      ),
+                          ),
+                        ],
+                        rows: _rows.map((row) {
+                          return DataRow(
+                            cells: [
+                              ..._columns.map((col) {
+                                final val = row[col];
+                                return DataCell(
+                                  Text(
+                                    val == null ? 'NULL' : val.toString(),
+                                    style: TextStyle(
+                                      fontSize: 11.sp,
+                                      color: val == null
+                                          ? Colors.grey
+                                          : (isDark
+                                                ? Colors.white70
+                                                : Colors.black87),
+                                      fontStyle: val == null
+                                          ? FontStyle.italic
+                                          : FontStyle.normal,
                                     ),
-                                  )),
-                              const DataColumn(
-                                label: Text(
-                                  'Actions',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                                );
+                              }),
+                              DataCell(
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.edit,
+                                        size: 16,
+                                        color: Colors.blue,
+                                      ),
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(),
+                                      onPressed: () async {
+                                        // Edit record using Visual CRUD Screen
+                                        await context.goToCrud(
+                                          tableName: _tableName,
+                                          row: row,
+                                        );
+                                        _loadTableData();
+                                        ref
+                                            .read(explorerProvider.notifier)
+                                            .refreshSchema();
+                                      },
+                                    ),
+                                    SizedBox(width: 8.w),
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                        size: 16,
+                                        color: AppTheme.errorColor,
+                                      ),
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(),
+                                      onPressed: () => _deleteRecord(row),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
-                            rows: _rows.map((row) {
-                              return DataRow(
-                                cells: [
-                                  ..._columns.map((col) {
-                                    final val = row[col];
-                                    return DataCell(
-                                      Text(
-                                        val == null ? 'NULL' : val.toString(),
-                                        style: TextStyle(
-                                          fontSize: 11.sp,
-                                          color: val == null ? Colors.grey : (isDark ? Colors.white70 : Colors.black87),
-                                          fontStyle: val == null ? FontStyle.italic : FontStyle.normal,
-                                        ),
-                                      ),
-                                    );
-                                  }),
-                                  DataCell(
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        IconButton(
-                                          icon: const Icon(Icons.edit, size: 16, color: Colors.blue),
-                                          padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(),
-                                          onPressed: () async {
-                                            // Edit record using Visual CRUD Screen
-                                            await Navigator.pushNamed(
-                                              context,
-                                              '/crud',
-                                              arguments: {
-                                                'table': _tableName,
-                                                'row': row,
-                                              },
-                                            );
-                                            _loadTableData();
-                                            ref.read(explorerProvider.notifier).refreshSchema();
-                                          },
-                                        ),
-                                        SizedBox(width: 8.w),
-                                        IconButton(
-                                          icon: const Icon(Icons.delete_outline, size: 16, color: AppTheme.errorColor),
-                                          padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(),
-                                          onPressed: () => _deleteRecord(row),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              );
-                            }).toList(),
-                          ),
-                        ),
+                          );
+                        }).toList(),
                       ),
                     ),
+                  ),
+                ),
         ),
 
         // Pagination Bar
@@ -364,14 +407,19 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
           padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
           decoration: BoxDecoration(
             color: isDark ? AppTheme.darkSurface : Colors.white,
-            border: Border(top: BorderSide(color: isDark ? Colors.white10 : Colors.black10)),
+            border: Border(
+              top: BorderSide(color: isDark ? Colors.white10 : Colors.black12),
+            ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 'Showing ${(_currentPage - 1) * _rowsPerPage + 1} - ${_currentPage * _rowsPerPage > _totalRows ? _totalRows : _currentPage * _rowsPerPage} of $_totalRows rows',
-                style: TextStyle(fontSize: 11.sp, color: isDark ? Colors.white38 : Colors.black54),
+                style: TextStyle(
+                  fontSize: 11.sp,
+                  color: isDark ? Colors.white38 : Colors.black54,
+                ),
               ),
               Row(
                 children: [
@@ -386,7 +434,10 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
                   ),
                   Text(
                     '$_currentPage / $maxPage',
-                    style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.chevron_right, size: 20),
@@ -406,7 +457,11 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
     );
   }
 
-  Widget _buildSchemaViewerTab(List<ColumnSchemaModel> columns, String createSql, bool isDark) {
+  Widget _buildSchemaViewerTab(
+    List<ColumnSchemaModel> columns,
+    String createSql,
+    bool isDark,
+  ) {
     return SingleChildScrollView(
       padding: EdgeInsets.all(16.r),
       child: Column(
@@ -415,10 +470,14 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
           // Columns Table
           Text(
             'Columns Definition',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp, color: AppTheme.primaryColor),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14.sp,
+              color: AppTheme.primaryColor,
+            ),
           ),
           SizedBox(height: 8.h),
-          
+
           Card(
             child: ListView.separated(
               shrinkWrap: true,
@@ -428,7 +487,10 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
               itemBuilder: (context, index) {
                 final col = columns[index];
                 return Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 12.h,
+                  ),
                   child: Row(
                     children: [
                       // Name & PK indicator
@@ -443,12 +505,18 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 13.sp,
-                                    color: col.isPrimaryKey ? AppTheme.primaryColor : null,
+                                    color: col.isPrimaryKey
+                                        ? AppTheme.primaryColor
+                                        : null,
                                   ),
                                 ),
                                 if (col.isPrimaryKey) ...[
                                   SizedBox(width: 6.w),
-                                  Icon(Icons.key, size: 12.r, color: AppTheme.warningColor),
+                                  Icon(
+                                    Icons.key,
+                                    size: 12.r,
+                                    color: AppTheme.warningColor,
+                                  ),
                                 ],
                               ],
                             ),
@@ -464,7 +532,7 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
                           ],
                         ),
                       ),
-                      
+
                       // Constraints
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
@@ -496,13 +564,17 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
               },
             ),
           ),
-          
+
           SizedBox(height: 24.h),
 
           // Raw Schema SQL
           Text(
             'Raw DDL (Create Table SQL)',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp, color: AppTheme.primaryColor),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14.sp,
+              color: AppTheme.primaryColor,
+            ),
           ),
           SizedBox(height: 8.h),
 
@@ -511,7 +583,9 @@ class _TableDetailScreenState extends ConsumerState<TableDetailScreen> with Sing
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF020617) : const Color(0xFFF1F5F9),
               borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(color: isDark ? Colors.white10 : Colors.black10),
+              border: Border.all(
+                color: isDark ? Colors.white10 : Colors.black12,
+              ),
             ),
             child: Text(
               createSql.isEmpty ? '-- SQL Schema not available --' : createSql,

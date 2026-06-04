@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../shared/database/db_service.dart';
-import '../../shared/utils/theme.dart';
+import 'package:dblite/theme/theme.dart';
 import 'autocomplete_overlay.dart';
 import 'workspace_state.dart';
 
@@ -33,12 +32,51 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
     if (text.isEmpty) return;
 
     final keywords = [
-      'select', 'insert', 'update', 'delete', 'from', 'where', 'join', 'on',
-      'inner', 'left', 'outer', 'create', 'table', 'drop', 'alter', 'order',
-      'by', 'group', 'having', 'limit', 'offset', 'and', 'or', 'like', 'in',
-      'is', 'null', 'not', 'index', 'view', 'transaction', 'commit', 'rollback',
-      'values', 'into', 'set', 'default', 'primary', 'key', 'autoincrement',
-      'count', 'sum', 'avg', 'min', 'max'
+      'select',
+      'insert',
+      'update',
+      'delete',
+      'from',
+      'where',
+      'join',
+      'on',
+      'inner',
+      'left',
+      'outer',
+      'create',
+      'table',
+      'drop',
+      'alter',
+      'order',
+      'by',
+      'group',
+      'having',
+      'limit',
+      'offset',
+      'and',
+      'or',
+      'like',
+      'in',
+      'is',
+      'null',
+      'not',
+      'index',
+      'view',
+      'transaction',
+      'commit',
+      'rollback',
+      'values',
+      'into',
+      'set',
+      'default',
+      'primary',
+      'key',
+      'autoincrement',
+      'count',
+      'sum',
+      'avg',
+      'min',
+      'max',
     ];
 
     var formatted = text;
@@ -71,10 +109,10 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
     }
 
     FocusScope.of(context).unfocus(); // Close keyboard
-    
+
     final workspace = ref.read(workspaceProvider.notifier);
     await workspace.runQuery(query);
-    
+
     setState(() {
       _currentPage = 1; // Reset grid page
       _gridSearchQuery = ''; // Reset grid search filter
@@ -118,7 +156,9 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                   children: [
                     Text(
                       'Query History',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 18.sp),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.titleLarge?.copyWith(fontSize: 18.sp),
                     ),
                     if (state.history.isNotEmpty)
                       TextButton.icon(
@@ -137,7 +177,9 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                       ? Center(
                           child: Text(
                             'No query history yet.',
-                            style: TextStyle(color: isDark ? Colors.white30 : Colors.black38),
+                            style: TextStyle(
+                              color: isDark ? Colors.white30 : Colors.black38,
+                            ),
                           ),
                         )
                       : ListView.builder(
@@ -145,10 +187,14 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                           itemCount: state.history.length,
                           itemBuilder: (context, index) {
                             final h = state.history[index];
-                            final timeStr = DateFormat('HH:mm:ss · MMM dd').format(h.timestamp);
+                            final timeStr = DateFormat(
+                              'HH:mm:ss · MMM dd',
+                            ).format(h.timestamp);
                             return Card(
                               margin: EdgeInsets.only(bottom: 10.h),
-                              color: isDark ? AppTheme.darkSurface : Colors.white,
+                              color: isDark
+                                  ? AppTheme.darkSurface
+                                  : Colors.white,
                               child: InkWell(
                                 onTap: () {
                                   _queryController.text = h.sql;
@@ -158,25 +204,35 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                                 child: Padding(
                                   padding: EdgeInsets.all(12.r),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
                                         children: [
                                           Container(
-                                            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 8.w,
+                                              vertical: 2.h,
+                                            ),
                                             decoration: BoxDecoration(
-                                              color: h.isSuccess 
-                                                  ? AppTheme.accentColor.withOpacity(0.1)
-                                                  : AppTheme.errorColor.withOpacity(0.1),
-                                              borderRadius: BorderRadius.circular(6.r),
+                                              color: h.isSuccess
+                                                  ? AppTheme.accentColor
+                                                        .withValues(alpha: 0.1)
+                                                  : AppTheme.errorColor
+                                                        .withValues(alpha: 0.1),
+                                              borderRadius:
+                                                  BorderRadius.circular(6.r),
                                             ),
                                             child: Text(
                                               h.isSuccess ? 'SUCCESS' : 'ERROR',
                                               style: TextStyle(
                                                 fontSize: 9.sp,
                                                 fontWeight: FontWeight.bold,
-                                                color: h.isSuccess ? AppTheme.accentColor : AppTheme.errorColor,
+                                                color: h.isSuccess
+                                                    ? AppTheme.accentColor
+                                                    : AppTheme.errorColor,
                                               ),
                                             ),
                                           ),
@@ -184,7 +240,9 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                                             timeStr,
                                             style: TextStyle(
                                               fontSize: 10.sp,
-                                              color: isDark ? Colors.white38 : Colors.black38,
+                                              color: isDark
+                                                  ? Colors.white38
+                                                  : Colors.black38,
                                             ),
                                           ),
                                         ],
@@ -195,20 +253,24 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                                         style: TextStyle(
                                           fontFamily: 'monospace',
                                           fontSize: 12.sp,
-                                          color: isDark ? Colors.white70 : Colors.black87,
+                                          color: isDark
+                                              ? Colors.white70
+                                              : Colors.black87,
                                         ),
                                         maxLines: 3,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       SizedBox(height: 6.h),
                                       Text(
-                                        h.isSuccess 
+                                        h.isSuccess
                                             ? '${h.rowsCount} records · ${h.executionTimeMs}ms'
                                             : h.errorMessage ?? 'Unknown error',
                                         style: TextStyle(
                                           fontSize: 11.sp,
-                                          color: h.isSuccess 
-                                              ? (isDark ? Colors.white54 : Colors.black54)
+                                          color: h.isSuccess
+                                              ? (isDark
+                                                    ? Colors.white54
+                                                    : Colors.black54)
                                               : AppTheme.errorColor,
                                         ),
                                         maxLines: 1,
@@ -240,7 +302,10 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
       appBar: AppBar(
         title: Column(
           children: [
-            Text('SQL Workspace', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+            Text(
+              'SQL Workspace',
+              style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+            ),
             Text(
               dbName,
               style: TextStyle(
@@ -264,7 +329,9 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
           // Query Editor Area
           Container(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-            color: isDark ? const Color(0xFF0B132B) : const Color(0xFFF1F5F9), // Slate 900 / Slate 100
+            color: isDark
+                ? const Color(0xFF0B132B)
+                : const Color(0xFFF1F5F9), // Slate 900 / Slate 100
             child: Column(
               children: [
                 // Editor Actions Bar
@@ -279,7 +346,10 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                           label: const Text('Format'),
                           style: TextButton.styleFrom(
                             minimumSize: Size.zero,
-                            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 8.w,
+                              vertical: 4.h,
+                            ),
                           ),
                         ),
                         SizedBox(width: 8.w),
@@ -290,20 +360,35 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                           style: TextButton.styleFrom(
                             foregroundColor: AppTheme.errorColor,
                             minimumSize: Size.zero,
-                            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 8.w,
+                              vertical: 4.h,
+                            ),
                           ),
                         ),
                       ],
                     ),
                     ElevatedButton.icon(
                       onPressed: state.isLoading ? null : _executeQuery,
-                      icon: state.isLoading 
-                          ? SizedBox(width: 14.r, height: 14.r, child: const CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(Colors.white)))
+                      icon: state.isLoading
+                          ? SizedBox(
+                              width: 14.r,
+                              height: 14.r,
+                              child: const CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.white,
+                                ),
+                              ),
+                            )
                           : const Icon(Icons.play_arrow, size: 16),
                       label: const Text('Run SQL'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primaryColor,
-                        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 16.w,
+                          vertical: 8.h,
+                        ),
                       ),
                     ),
                   ],
@@ -317,7 +402,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                     color: isDark ? const Color(0xFF020617) : Colors.white,
                     borderRadius: BorderRadius.circular(12.r),
                     border: Border.all(
-                      color: isDark ? Colors.white10 : Colors.black10,
+                      color: isDark ? Colors.white10 : Colors.black12,
                     ),
                   ),
                   child: TextField(
@@ -327,7 +412,9 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                     style: TextStyle(
                       fontFamily: 'monospace',
                       fontSize: 13.sp,
-                      color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0F172A),
+                      color: isDark
+                          ? const Color(0xFF38BDF8)
+                          : const Color(0xFF0F172A),
                     ),
                     decoration: InputDecoration(
                       hintText: 'SELECT * FROM tables...',
@@ -353,15 +440,17 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
           ),
 
           // Results Section
-          Expanded(
-            child: _buildResultsSection(context, state, isDark),
-          ),
+          Expanded(child: _buildResultsSection(context, state, isDark)),
         ],
       ),
     );
   }
 
-  Widget _buildResultsSection(BuildContext context, WorkspaceState state, bool isDark) {
+  Widget _buildResultsSection(
+    BuildContext context,
+    WorkspaceState state,
+    bool isDark,
+  ) {
     if (state.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -372,16 +461,27 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.terminal_outlined, size: 48.r, color: isDark ? Colors.white24 : Colors.black12),
+            Icon(
+              Icons.terminal_outlined,
+              size: 48.r,
+              color: isDark ? Colors.white24 : Colors.black12,
+            ),
             SizedBox(height: 12.h),
             Text(
               'Workspace Empty',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp, color: isDark ? Colors.white54 : Colors.black54),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 14.sp,
+                color: isDark ? Colors.white54 : Colors.black54,
+              ),
             ),
             SizedBox(height: 4.h),
             Text(
               'Enter query and tap Run SQL to view results.',
-              style: TextStyle(fontSize: 12.sp, color: isDark ? Colors.white30 : Colors.black38),
+              style: TextStyle(
+                fontSize: 12.sp,
+                color: isDark ? Colors.white30 : Colors.black38,
+              ),
             ),
           ],
         ),
@@ -389,13 +489,21 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
     }
 
     if (!result.isSuccess) {
-      return _buildErrorResult(result.errorMessage ?? 'An error occurred during query execution.', result.executionTimeMs, isDark);
+      return _buildErrorResult(
+        result.errorMessage ?? 'An error occurred during query execution.',
+        result.executionTimeMs,
+        isDark,
+      );
     }
 
     // Success state - split by query type (tabular vs affected rows)
     if (result.columns.isEmpty) {
       // Non-tabular (Insert, update, delete, create, drop, alter)
-      return _buildSuccessMessageResult(result.affectedRows, result.executionTimeMs, isDark);
+      return _buildSuccessMessageResult(
+        result.affectedRows,
+        result.executionTimeMs,
+        isDark,
+      );
     }
 
     // Tabular query results (SELECT etc.)
@@ -405,7 +513,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
   Widget _buildErrorResult(String error, int timeMs, bool isDark) {
     return Container(
       padding: EdgeInsets.all(20.r),
-      color: AppTheme.errorColor.withOpacity(0.02),
+      color: AppTheme.errorColor.withValues(alpha: 0.02),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -415,7 +523,10 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
               SizedBox(width: 10.w),
               Text(
                 'Execution Failed (${timeMs}ms)',
-                style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.errorColor),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.errorColor,
+                ),
               ),
             ],
           ),
@@ -428,7 +539,9 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                 decoration: BoxDecoration(
                   color: isDark ? Colors.black26 : Colors.white,
                   borderRadius: BorderRadius.circular(8.r),
-                  border: Border.all(color: AppTheme.errorColor.withOpacity(0.2)),
+                  border: Border.all(
+                    color: AppTheme.errorColor.withValues(alpha: 0.2),
+                  ),
                 ),
                 child: Text(
                   error,
@@ -456,10 +569,14 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
             Container(
               padding: EdgeInsets.all(16.r),
               decoration: BoxDecoration(
-                color: AppTheme.accentColor.withOpacity(0.1),
+                color: AppTheme.accentColor.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.check_circle_outline, color: AppTheme.accentColor, size: 40),
+              child: const Icon(
+                Icons.check_circle_outline,
+                color: AppTheme.accentColor,
+                size: 40,
+              ),
             ),
             SizedBox(height: 16.h),
             Text(
@@ -488,22 +605,28 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
     if (_gridSearchQuery.isNotEmpty) {
       final q = _gridSearchQuery.toLowerCase();
       filteredRows = result.rows.where((row) {
-        return row.values.any((val) => val.toString().toLowerCase().contains(q));
+        return row.values.any(
+          (val) => val.toString().toLowerCase().contains(q),
+        );
       }).toList();
     }
 
     final totalRows = filteredRows.length;
     final totalPages = (totalRows / _rowsPerPage).ceil();
     final maxPage = totalPages == 0 ? 1 : totalPages;
-    
+
     // Safety check for page bounds
     if (_currentPage > maxPage) {
       _currentPage = maxPage;
     }
 
     final startIdx = (_currentPage - 1) * _rowsPerPage;
-    final endIdx = (startIdx + _rowsPerPage) > totalRows ? totalRows : (startIdx + _rowsPerPage);
-    final pageRows = totalRows == 0 ? <Map<String, Object?>>[] : filteredRows.sublist(startIdx, endIdx);
+    final endIdx = (startIdx + _rowsPerPage) > totalRows
+        ? totalRows
+        : (startIdx + _rowsPerPage);
+    final pageRows = totalRows == 0
+        ? <Map<String, Object?>>[]
+        : filteredRows.sublist(startIdx, endIdx);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -517,7 +640,11 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
               Expanded(
                 child: Text(
                   '${result.rows.length} rows · ${result.columns.length} columns · ${result.executionTimeMs}ms',
-                  style: TextStyle(fontSize: 11.sp, color: isDark ? Colors.white54 : Colors.black54, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    color: isDark ? Colors.white54 : Colors.black54,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               SizedBox(width: 12.w),
@@ -537,14 +664,16 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                     hintText: 'Filter results...',
                     prefixIcon: const Icon(Icons.filter_list, size: 14),
                     contentPadding: EdgeInsets.zero,
-                    fillColor: isDark ? Colors.white.withOpacity(0.02) : Colors.black.withOpacity(0.02),
+                    fillColor: isDark
+                        ? Colors.white.withValues(alpha: 0.02)
+                        : Colors.black.withValues(alpha: 0.02),
                   ),
                 ),
               ),
             ],
           ),
         ),
-        
+
         const Divider(),
 
         // Horizontal Data Grid scroll view
@@ -553,7 +682,10 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
               ? Center(
                   child: Text(
                     'No matching rows found in results.',
-                    style: TextStyle(fontSize: 12.sp, color: isDark ? Colors.white30 : Colors.black38),
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: isDark ? Colors.white30 : Colors.black38,
+                    ),
                   ),
                 )
               : SingleChildScrollView(
@@ -563,11 +695,13 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 16.w),
                       child: DataTable(
-                        headingRowColor: MaterialStateProperty.all(
-                          isDark ? Colors.white.withOpacity(0.04) : Colors.black.withOpacity(0.03),
+                        headingRowColor: WidgetStateProperty.all(
+                          isDark
+                              ? Colors.white.withValues(alpha: 0.04)
+                              : Colors.black.withValues(alpha: 0.03),
                         ),
                         border: TableBorder.all(
-                          color: isDark ? Colors.white10 : Colors.black10,
+                          color: isDark ? Colors.white10 : Colors.black12,
                           borderRadius: BorderRadius.circular(8.r),
                         ),
                         columnSpacing: 24.w,
@@ -592,10 +726,14 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                                   value == null ? 'NULL' : value.toString(),
                                   style: TextStyle(
                                     fontSize: 11.sp,
-                                    color: value == null 
-                                        ? Colors.grey 
-                                        : (isDark ? Colors.white70 : Colors.black87),
-                                    fontStyle: value == null ? FontStyle.italic : FontStyle.normal,
+                                    color: value == null
+                                        ? Colors.grey
+                                        : (isDark
+                                              ? Colors.white70
+                                              : Colors.black87),
+                                    fontStyle: value == null
+                                        ? FontStyle.italic
+                                        : FontStyle.normal,
                                   ),
                                 ),
                               );
@@ -613,31 +751,39 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
           padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
           decoration: BoxDecoration(
             color: isDark ? AppTheme.darkSurface : Colors.white,
-            border: Border(top: BorderSide(color: isDark ? Colors.white10 : Colors.black10)),
+            border: Border(
+              top: BorderSide(color: isDark ? Colors.white10 : Colors.black12),
+            ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 'Showing ${totalRows == 0 ? 0 : startIdx + 1} - $endIdx of $totalRows rows',
-                style: TextStyle(fontSize: 11.sp, color: isDark ? Colors.white38 : Colors.black54),
+                style: TextStyle(
+                  fontSize: 11.sp,
+                  color: isDark ? Colors.white38 : Colors.black54,
+                ),
               ),
               Row(
                 children: [
                   IconButton(
                     icon: const Icon(Icons.chevron_left, size: 20),
-                    onPressed: _currentPage > 1 
-                        ? () => setState(() => _currentPage--) 
+                    onPressed: _currentPage > 1
+                        ? () => setState(() => _currentPage--)
                         : null,
                   ),
                   Text(
                     '$_currentPage / $maxPage',
-                    style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.chevron_right, size: 20),
-                    onPressed: _currentPage < maxPage 
-                        ? () => setState(() => _currentPage++) 
+                    onPressed: _currentPage < maxPage
+                        ? () => setState(() => _currentPage++)
                         : null,
                   ),
                 ],

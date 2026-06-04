@@ -24,7 +24,6 @@ final dashboardSortTypeProvider = StateProvider<DbSortType>((ref) => DbSortType.
 // StateNotifier for Recent Databases
 class DashboardController extends StateNotifier<List<RecentDbModel>> {
   final Ref _ref;
-  static const String _storageKey = 'dblite_recent_databases';
 
   DashboardController(this._ref) : super([]) {
     _loadRecents();
@@ -36,7 +35,7 @@ class DashboardController extends StateNotifier<List<RecentDbModel>> {
   // Load from local storage
   void _loadRecents() {
     try {
-      final jsonString = _prefs.getString(_storageKey);
+      final jsonString = _prefs.getRecentDatabases();
       if (jsonString != null) {
         final List<dynamic> jsonList = jsonDecode(jsonString);
         final list = jsonList
@@ -63,7 +62,7 @@ class DashboardController extends StateNotifier<List<RecentDbModel>> {
   Future<void> _saveRecents() async {
     try {
       final jsonString = jsonEncode(state.map((db) => db.toJson()).toList());
-      await _prefs.setString(_storageKey, jsonString);
+      await _prefs.setRecentDatabases(jsonString);
     } catch (_) {}
   }
 
