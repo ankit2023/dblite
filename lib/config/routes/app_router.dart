@@ -1,0 +1,34 @@
+import 'package:dblite/config/routes/app_routes.dart';
+import 'package:dblite/core/layout/base_layout.dart';
+import 'package:dblite/screens/docs/docs_screen.dart';
+import 'package:dblite/screens/home/home_screen.dart';
+import 'package:go_router/go_router.dart';
+
+final class AppRouter {
+  AppRouter() {
+    _router = GoRouter(routes: _routes, debugLogDiagnostics: true);
+  }
+
+  late final GoRouter _router;
+  GoRouter get router => _router;
+
+  List<RouteBase> get _routes {
+    return [
+      ShellRoute(
+        builder: (context, state, child) => BaseLayout(child: child),
+        routes: [
+          GoRoute(
+            name: AppRoutes.home.name,
+            path: AppRoutes.home.path,
+            builder: (context, state) => HomeScreen(),
+          ),
+          GoRoute(
+            name: AppRoutes.docs.name,
+            path: AppRoutes.docs.path,
+            builder: (context, state) => DocsScreen(),
+          ),
+        ],
+      ),
+    ];
+  }
+}
