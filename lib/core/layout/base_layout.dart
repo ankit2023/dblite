@@ -1,6 +1,5 @@
 import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/core/layout/custom_bottom_navbar.dart';
-import 'package:dblite/core/layout/theme_config_button.dart';
 import 'package:flutter/material.dart';
 
 class BaseLayout extends StatefulWidget {
@@ -16,7 +15,6 @@ class _BaseLayoutState extends State<BaseLayout> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("DB Lite"), actions: [ThemeConfigButton()]),
       body: widget.child,
       bottomNavigationBar: ValueListenableBuilder(
         valueListenable: currentIndexNotifier,

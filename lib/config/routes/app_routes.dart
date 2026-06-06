@@ -1,9 +1,11 @@
+import 'package:dblite/screens/docs/models/sql_commands.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 enum AppRoutes {
   home(name: "home", path: "/"),
-  docs(name: "docs", path: "/docs");
+  docs(name: "docs", path: "/docs"),
+  docDetails(name: "docDetails", path: "/docs/details");
 
   final String name;
   final String path;
@@ -15,4 +17,5 @@ extension AppRoutesExtension on BuildContext {
 
   void goToHome() => goNamed(AppRoutes.home.name);
   void goToDocs() => goNamed(AppRoutes.docs.name);
+  void goToDocDetails(SqlCommands doc) => pushNamed(AppRoutes.docDetails.name, extra: doc);
 }

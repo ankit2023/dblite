@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:toastification/toastification.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,25 +32,27 @@ class MyApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
     final appThemeState = ref.watch(appThemeProvider);
 
-    return ScreenUtilInit(
-      designSize: Size(375, 812),
-      minTextAdapt: true,
-      builder: (context, child) {
-        return MaterialApp.router(
-          debugShowCheckedModeBanner: false,
-          title: "DB Lite",
-          theme: AppTheme.getTheme(
-            primaryColor: appThemeState.primaryColor,
-            brightness: Brightness.light,
-          ),
-          darkTheme: AppTheme.getTheme(
-            primaryColor: appThemeState.primaryColor,
-            brightness: Brightness.dark,
-          ),
-          themeMode: appThemeState.themeMode,
-          routerConfig: router.router,
-        );
-      },
+    return ToastificationWrapper(
+      child: ScreenUtilInit(
+        designSize: Size(375, 812),
+        minTextAdapt: true,
+        builder: (context, child) {
+          return MaterialApp.router(
+            debugShowCheckedModeBanner: false,
+            title: "DB Lite",
+            theme: AppTheme.getTheme(
+              primaryColor: appThemeState.primaryColor,
+              brightness: Brightness.light,
+            ),
+            darkTheme: AppTheme.getTheme(
+              primaryColor: appThemeState.primaryColor,
+              brightness: Brightness.dark,
+            ),
+            themeMode: appThemeState.themeMode,
+            routerConfig: router.router,
+          );
+        },
+      ),
     );
   }
 }

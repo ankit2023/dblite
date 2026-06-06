@@ -7,7 +7,7 @@ abstract final class AppTheme {
     required Color primaryColor,
     required Brightness brightness,
   }) {
-    // final isDark = brightness == Brightness.dark;
+    final isDark = brightness == Brightness.dark;
 
     return ThemeData(
       primaryColor: primaryColor,
@@ -20,7 +20,7 @@ abstract final class AppTheme {
       appBarTheme: AppBarTheme(
         backgroundColor: primaryColor,
         foregroundColor: AppColors.white,
-        surfaceTintColor: AppColors.white,
+        surfaceTintColor: primaryColor,
       ),
 
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
@@ -40,6 +40,44 @@ abstract final class AppTheme {
             borderRadius: BorderRadius.circular(16.r),
           ),
           foregroundColor: AppColors.white,
+        ),
+      ),
+
+      chipTheme: ChipThemeData(
+        backgroundColor: isDark ? AppColors.grey[900] : AppColors.grey[100],
+        selectedColor: primaryColor,
+        disabledColor: AppColors.grey,
+        secondarySelectedColor: primaryColor,
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+        labelStyle: TextStyle(
+          color: isDark ? AppColors.white70 : AppColors.black87,
+          fontSize: 14.sp,
+          fontWeight: FontWeight.w500,
+        ),
+        secondaryLabelStyle: TextStyle(
+          color: AppColors.white,
+          fontSize: 14.sp,
+          fontWeight: FontWeight.w600,
+        ),
+        brightness: brightness,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20.r),
+          side: BorderSide(
+            color: isDark ? AppColors.white12 : AppColors.black12,
+            width: 1.r,
+          ),
+        ),
+      ),
+
+      tabBarTheme: TabBarThemeData(
+        labelColor: primaryColor,
+        unselectedLabelColor: isDark ? AppColors.white60 : AppColors.black54,
+        indicatorColor: primaryColor,
+        indicatorSize: TabBarIndicatorSize.tab,
+        labelStyle: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
+        unselectedLabelStyle: TextStyle(
+          fontSize: 14.sp,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );

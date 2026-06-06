@@ -1,6 +1,8 @@
 import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/core/layout/base_layout.dart';
 import 'package:dblite/screens/docs/docs_screen.dart';
+import 'package:dblite/screens/docs/doc_details_screen.dart';
+import 'package:dblite/screens/docs/models/sql_commands.dart';
 import 'package:dblite/screens/home/home_screen.dart';
 import 'package:go_router/go_router.dart';
 
@@ -28,6 +30,14 @@ final class AppRouter {
             builder: (context, state) => DocsScreen(),
           ),
         ],
+      ),
+      GoRoute(
+        name: AppRoutes.docDetails.name,
+        path: AppRoutes.docDetails.path,
+        builder: (context, state) {
+          final doc = state.extra as SqlCommands;
+          return DocDetailsScreen(doc: doc);
+        },
       ),
     ];
   }
