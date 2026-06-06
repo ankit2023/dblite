@@ -1,8 +1,8 @@
 import 'package:dblite/core/layout/theme_config_button.dart';
-import 'package:dblite/screens/docs/data/sql_docs_data.dart';
-import 'package:dblite/screens/docs/models/sql_category.dart';
-import 'package:dblite/screens/docs/widgets/sql_command_categories_section.dart';
-import 'package:dblite/screens/docs/widgets/sql_command_tile.dart';
+import 'package:dblite/features/docs/data/sql_docs_data.dart';
+import 'package:dblite/features/docs/models/sql_category.dart';
+import 'package:dblite/features/docs/widgets/sql_command_categories_section.dart';
+import 'package:dblite/features/docs/widgets/sql_command_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 

@@ -1,6 +1,6 @@
 import 'package:dblite/core/utils/my_toast.dart';
-import 'package:dblite/screens/docs/models/sql_category.dart';
-import 'package:dblite/screens/docs/models/sql_commands.dart';
+import 'package:dblite/features/docs/models/sql_category.dart';
+import 'package:dblite/features/docs/models/sql_commands.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';

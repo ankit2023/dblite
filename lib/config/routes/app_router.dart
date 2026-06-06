@@ -1,9 +1,9 @@
 import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/core/layout/base_layout.dart';
-import 'package:dblite/screens/docs/docs_screen.dart';
-import 'package:dblite/screens/docs/doc_details_screen.dart';
-import 'package:dblite/screens/docs/models/sql_commands.dart';
-import 'package:dblite/screens/home/home_screen.dart';
+import 'package:dblite/features/docs/docs_screen.dart';
+import 'package:dblite/features/docs/doc_details_screen.dart';
+import 'package:dblite/features/docs/models/sql_commands.dart';
+import 'package:dblite/features/database/home_screen.dart';
 import 'package:go_router/go_router.dart';
 
 final class AppRouter {

@@ -1,5 +1,5 @@
-import 'package:dblite/screens/docs/models/sql_category.dart';
-import 'package:dblite/screens/docs/models/sql_commands.dart';
+import 'package:dblite/features/docs/models/sql_category.dart';
+import 'package:dblite/features/docs/models/sql_commands.dart';
 
 class SqlDocsData {
   static const List<SqlCommands> commands = [

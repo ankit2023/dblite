@@ -1,5 +1,5 @@
 import 'package:dblite/config/theme/app_colors.dart';
-import 'package:dblite/screens/docs/models/sql_category.dart';
+import 'package:dblite/features/docs/models/sql_category.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 

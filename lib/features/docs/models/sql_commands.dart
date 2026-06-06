@@ -1,13 +1,10 @@
-import 'package:dblite/screens/docs/models/sql_category.dart';
+import 'package:dblite/features/docs/models/sql_category.dart';
 
 class SqlExample {
   final String title;
   final String code;
 
-  const SqlExample({
-    required this.title,
-    required this.code,
-  });
+  const SqlExample({required this.title, required this.code});
 }
 
 class SqlCommands {
