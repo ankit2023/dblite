@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite/sqflite.dart';
 
-class DatabaseNotifier extends AsyncNotifier<Database?> {
+class SqliteDbNotifier extends AsyncNotifier<Database?> {
   @override
   FutureOr<Database?> build() {
     return null;
@@ -20,6 +20,6 @@ class DatabaseNotifier extends AsyncNotifier<Database?> {
   }
 }
 
-final databaseProvider = AsyncNotifierProvider<DatabaseNotifier, Database?>(
-  DatabaseNotifier.new,
+final sqliteDbProvider = AsyncNotifierProvider<SqliteDbNotifier, Database?>(
+  SqliteDbNotifier.new,
 );

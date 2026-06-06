@@ -1,8 +1,8 @@
 import 'package:dblite/core/utils/form_validators.dart';
-import 'package:dblite/features/database/providers/db_name_provider.dart';
+import 'package:dblite/features/home/providers/db_name_provider.dart';
 import 'package:dblite/core/widgets/custom_text_field.dart';
-import 'package:dblite/features/database/providers/db_path_provider.dart';
-import 'package:dblite/features/database/providers/form_key_provider.dart';
+import 'package:dblite/features/home/providers/db_path_provider.dart';
+import 'package:dblite/features/home/providers/form_key_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';

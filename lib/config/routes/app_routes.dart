@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 enum AppRoutes {
   home(name: "home", path: "/"),
-  database(name: 'database', path: '/database'),
+  sqlite(name: 'sqlite', path: '/sqlite'),
   docs(name: "docs", path: "/docs"),
   docDetails(name: "docDetails", path: "/docs/details");
 
@@ -17,6 +17,7 @@ extension AppRoutesExtension on BuildContext {
   void back() => pop();
 
   void goToHome() => goNamed(AppRoutes.home.name);
+  void goToSqlite() => pushNamed(AppRoutes.sqlite.name);
   void goToDocs() => goNamed(AppRoutes.docs.name);
   void goToDocDetails(SqlCommands doc) =>
       pushNamed(AppRoutes.docDetails.name, extra: doc);
