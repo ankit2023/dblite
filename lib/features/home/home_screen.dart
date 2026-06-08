@@ -2,16 +2,23 @@ import 'package:dblite/config/theme/app_colors.dart';
 import 'package:dblite/core/layout/theme_config_button.dart';
 import 'package:dblite/core/utils/app_images.dart';
 import 'package:dblite/core/widgets/custom_menu_item_tile.dart';
+import 'package:dblite/features/home/providers/db_history_provider.dart';
 import 'package:dblite/features/home/widgets/create_database_bottom_sheet.dart';
+import 'package:dblite/features/home/widgets/db_history_card.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dbHistoryState = ref.watch(dbHistoryProvider);
+    final dbHistoryNotifier = ref.read(dbHistoryProvider.notifier);
+    final dbHistories = (dbHistoryState.value ?? []);
+
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -36,6 +43,31 @@ class HomeScreen extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16.r),
           ),
+        ),
+      ),
+
+      body: RefreshIndicator(
+        onRefresh: () async {
+          dbHistoryNotifier.getDbHistories();
+        },
+        child: CustomScrollView(
+          slivers: [
+            if (dbHistoryState.isLoading)
+              SliverFillRemaining(
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else ...[
+              if (dbHistories.isEmpty)
+                SliverFillRemaining(child: Center(child: Text("No History")))
+              else
+                SliverList.builder(
+                  itemCount: dbHistories.length,
+                  itemBuilder: (context, index) {
+                    return DbHistoryCard(dbHistory: dbHistories[index]);
+                  },
+                ),
+            ],
+          ],
         ),
       ),
     );

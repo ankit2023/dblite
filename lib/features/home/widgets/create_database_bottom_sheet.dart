@@ -1,12 +1,18 @@
+import 'package:dblite/config/routes/app_routes.dart';
+import 'package:dblite/core/extensions/error_formatter_ext.dart';
 import 'package:dblite/core/utils/form_validators.dart';
+import 'package:dblite/core/utils/my_toast.dart';
 import 'package:dblite/features/home/providers/db_name_provider.dart';
 import 'package:dblite/core/widgets/custom_text_field.dart';
 import 'package:dblite/features/home/providers/db_path_provider.dart';
 import 'package:dblite/features/home/providers/form_key_provider.dart';
+import 'package:dblite/features/sqlite/providers/sqlite_db_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sqflite/sqflite.dart';
 
 Future<void> showCreateDatabaseSheet(BuildContext context) async {
   await showModalBottomSheet(
@@ -29,6 +35,24 @@ class _CreateDatabaseSheet extends ConsumerWidget {
     final formKey = ref.watch(formKeyProvider);
     final dbPath = ref.watch(dbPathProvider);
     final dbPathNotifier = ref.read(dbPathProvider.notifier);
+    final sqliteDbState = ref.watch(sqliteDbProvider);
+    final sqliteDbNotifier = ref.read(sqliteDbProvider.notifier);
+
+    ref.listen<AsyncValue<Database?>>(sqliteDbProvider, (previous, next) {
+      next.whenOrNull(
+        error: (error, stackTrace) {
+          if (error.formattedMessage != null) {
+            MyToast.error(error.formattedMessage!);
+          }
+        },
+        data: (data) {
+          if (data != null) {
+            context.pop();
+            context.goToSqlite();
+          }
+        },
+      );
+    });
 
     return Form(
       key: formKey,
@@ -124,15 +148,19 @@ class _CreateDatabaseSheet extends ConsumerWidget {
 
             SafeArea(
               top: false,
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () async {
-                    if (!(formKey.currentState?.validate() ?? false)) return;
-                  },
-                  child: const Text("Create Database"),
-                ),
-              ),
+              child: sqliteDbState.isLoading
+                  ? Center(child: CircularProgressIndicator())
+                  : SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () async {
+                          if (formKey.currentState?.validate() ?? false) {
+                            sqliteDbNotifier.createDatabase();
+                          }
+                        },
+                        child: const Text("Create Database"),
+                      ),
+                    ),
             ),
           ],
         ),

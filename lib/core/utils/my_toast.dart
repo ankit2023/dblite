@@ -6,7 +6,7 @@ abstract final class MyToast {
     toastification.show(
       description: Text(message),
       type: ToastificationType.success,
-      style: ToastificationStyle.flatColored,
+      style: ToastificationStyle.fillColored,
       autoCloseDuration: const Duration(seconds: 5),
       alignment: Alignment.bottomCenter,
     );
@@ -16,7 +16,7 @@ abstract final class MyToast {
     toastification.show(
       description: Text(message),
       type: ToastificationType.info,
-      style: ToastificationStyle.flatColored,
+      style: ToastificationStyle.fillColored,
       autoCloseDuration: const Duration(seconds: 5),
       alignment: Alignment.bottomCenter,
     );
@@ -26,7 +26,7 @@ abstract final class MyToast {
     toastification.show(
       description: Text(message),
       type: ToastificationType.warning,
-      style: ToastificationStyle.flatColored,
+      style: ToastificationStyle.fillColored,
       autoCloseDuration: const Duration(seconds: 5),
       alignment: Alignment.bottomCenter,
     );
@@ -36,7 +36,7 @@ abstract final class MyToast {
     toastification.show(
       description: Text(message),
       type: ToastificationType.error,
-      style: ToastificationStyle.flatColored,
+      style: ToastificationStyle.fillColored,
       autoCloseDuration: const Duration(seconds: 5),
       alignment: Alignment.bottomCenter,
     );
