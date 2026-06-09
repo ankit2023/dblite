@@ -1,9 +1,9 @@
 extension ErrorFormatter on Object {
-  String? get formattedMessage {
+  String get formattedMessage {
     if (this is Exception) {
       return toString().replaceFirst('Exception: ', '');
     }
 
-    return null;
+    return "Unexpected error occurred!";
   }
 }

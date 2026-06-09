@@ -1,10 +1,13 @@
+import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/config/theme/app_colors.dart';
 import 'package:dblite/core/layout/theme_config_button.dart';
 import 'package:dblite/core/utils/app_images.dart';
+import 'package:dblite/core/utils/my_toast.dart';
 import 'package:dblite/core/widgets/custom_menu_item_tile.dart';
 import 'package:dblite/features/home/providers/db_history_provider.dart';
 import 'package:dblite/features/home/widgets/create_database_bottom_sheet.dart';
 import 'package:dblite/features/home/widgets/db_history_card.dart';
+import 'package:dblite/features/sqlite/providers/sqlite_db_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -16,8 +19,24 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dbHistoryState = ref.watch(dbHistoryProvider);
-    final dbHistoryNotifier = ref.read(dbHistoryProvider.notifier);
-    final dbHistories = (dbHistoryState.value ?? []);
+    final dbHistories = dbHistoryState.histories;
+
+    ref.listen(dbHistoryProvider, (prev, next) {
+      if (next.success != null) {
+        MyToast.success(next.success!);
+      } else if (next.error != null) {
+        MyToast.error(next.error!);
+      }
+    });
+
+    ref.listen(sqliteDbProvider, (previous, next) {
+      if (next.success != null) {
+        MyToast.success(next.success!);
+      } else if (next.error != null) {
+        MyToast.error(next.error!);
+      }
+      if (next.openSqlEditor) context.goToSqlite();
+    });
 
     return Scaffold(
       appBar: AppBar(
@@ -32,7 +51,7 @@ class HomeScreen extends ConsumerWidget {
       ),
 
       floatingActionButton: PopupMenuButton(
-        itemBuilder: _itemBuilder,
+        itemBuilder: (context) => _itemBuilder(context, ref),
         tooltip: "Menu",
         offset: Offset(-28.w, -130.h),
         icon: Icon(Icons.add, size: 28.sp),
@@ -48,7 +67,7 @@ class HomeScreen extends ConsumerWidget {
 
       body: RefreshIndicator(
         onRefresh: () async {
-          dbHistoryNotifier.getDbHistories();
+          ref.read(dbHistoryProvider.notifier).getDbHistories();
         },
         child: CustomScrollView(
           slivers: [
@@ -63,7 +82,23 @@ class HomeScreen extends ConsumerWidget {
                 SliverList.builder(
                   itemCount: dbHistories.length,
                   itemBuilder: (context, index) {
-                    return DbHistoryCard(dbHistory: dbHistories[index]);
+                    final history = dbHistories[index];
+                    return DbHistoryCard(
+                      dbHistory: history,
+                      onTap: () {
+                        ref
+                            .read(sqliteDbProvider.notifier)
+                            .openDatabaseWithNameAndPath(
+                              dbName: history.dbName,
+                              dbPath: history.dbPath,
+                            );
+                      },
+                      onDelete: () {
+                        ref
+                            .read(dbHistoryProvider.notifier)
+                            .removeHistory(history.id);
+                      },
+                    );
                   },
                 ),
             ],
@@ -73,7 +108,10 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  List<PopupMenuEntry<dynamic>> _itemBuilder(BuildContext context) {
+  List<PopupMenuEntry<dynamic>> _itemBuilder(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     return [
       PopupMenuItem(
         onTap: () {
@@ -88,6 +126,9 @@ class HomeScreen extends ConsumerWidget {
       ),
       const PopupMenuDivider(height: 1),
       PopupMenuItem(
+        onTap: () {
+          ref.read(sqliteDbProvider.notifier).openDatabaseFromStorage();
+        },
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
         child: CustomMenuItemTile(
           title: "Open DB",

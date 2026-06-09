@@ -1,18 +1,12 @@
-import 'package:dblite/config/routes/app_routes.dart';
-import 'package:dblite/core/extensions/error_formatter_ext.dart';
 import 'package:dblite/core/utils/form_validators.dart';
-import 'package:dblite/core/utils/my_toast.dart';
-import 'package:dblite/features/home/providers/db_name_provider.dart';
 import 'package:dblite/core/widgets/custom_text_field.dart';
-import 'package:dblite/features/home/providers/db_path_provider.dart';
-import 'package:dblite/features/home/providers/form_key_provider.dart';
+import 'package:dblite/features/home/widgets/folder_picker_tile.dart';
 import 'package:dblite/features/sqlite/providers/sqlite_db_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sqflite/sqflite.dart';
 
 Future<void> showCreateDatabaseSheet(BuildContext context) async {
   await showModalBottomSheet(
@@ -26,32 +20,21 @@ Future<void> showCreateDatabaseSheet(BuildContext context) async {
   );
 }
 
-class _CreateDatabaseSheet extends ConsumerWidget {
+class _CreateDatabaseSheet extends ConsumerStatefulWidget {
   const _CreateDatabaseSheet();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final dbName = ref.watch(dbNameProvider);
-    final formKey = ref.watch(formKeyProvider);
-    final dbPath = ref.watch(dbPathProvider);
-    final dbPathNotifier = ref.read(dbPathProvider.notifier);
-    final sqliteDbState = ref.watch(sqliteDbProvider);
-    final sqliteDbNotifier = ref.read(sqliteDbProvider.notifier);
+  ConsumerState<_CreateDatabaseSheet> createState() =>
+      _CreateDatabaseSheetState();
+}
 
-    ref.listen<AsyncValue<Database?>>(sqliteDbProvider, (previous, next) {
-      next.whenOrNull(
-        error: (error, stackTrace) {
-          if (error.formattedMessage != null) {
-            MyToast.error(error.formattedMessage!);
-          }
-        },
-        data: (data) {
-          if (data != null) {
-            context.pop();
-            context.goToSqlite();
-          }
-        },
-      );
+class _CreateDatabaseSheetState extends ConsumerState<_CreateDatabaseSheet> {
+  @override
+  Widget build(BuildContext context) {
+    final sqliteDbState = ref.watch(sqliteDbProvider);
+
+    ref.listen(sqliteDbProvider, (previous, next) {
+      if (mounted && next.openSqlEditor) context.pop();
     });
 
     return Form(
@@ -88,83 +71,53 @@ class _CreateDatabaseSheet extends ConsumerWidget {
 
             Gap(20.h),
 
-            InkWell(
-              onTap: dbPathNotifier.changeDbPath,
-              borderRadius: BorderRadius.circular(12.r),
-              child: Padding(
-                padding: EdgeInsets.all(8.0).r,
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.folder,
-                      color: Theme.of(context).primaryColor,
-                      size: 38.sp,
-                    ),
-                    Gap(12.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            "Select File Location",
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Gap(2.h),
-                          Text(
-                            dbPath.value ?? "",
-                            style: TextStyle(
-                              fontSize: 11.sp,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Gap(12.w),
-                    if (dbPath.isLoading)
-                      SizedBox(
-                        width: 28.r,
-                        height: 28.r,
-                        child: CircularProgressIndicator(strokeWidth: 2.5),
-                      )
-                    else
-                      Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        color: Theme.of(context).primaryColor,
-                        size: 20.sp,
-                      ),
-                  ],
-                ),
-              ),
+            FolderPickerTile(
+              onSelect: _onSelectDbPath,
+              selectedPath: selectedPath,
             ),
 
             Gap(20.h),
 
             SafeArea(
               top: false,
-              child: sqliteDbState.isLoading
-                  ? Center(child: CircularProgressIndicator())
-                  : SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: () async {
-                          if (formKey.currentState?.validate() ?? false) {
-                            sqliteDbNotifier.createDatabase();
-                          }
-                        },
+              child: SizedBox(
+                height: 52.h,
+                width: double.infinity,
+                child: sqliteDbState.isLoading
+                    ? Center(child: CircularProgressIndicator())
+                    : FilledButton(
+                        onPressed: _onCreateDatabase,
                         child: const Text("Create Database"),
                       ),
-                    ),
+              ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  final dbName = TextEditingController(text: 'my_db');
+  final formKey = GlobalKey<FormState>();
+  String selectedPath = "/storage/emulated/0/dblite/";
+
+  @override
+  void dispose() {
+    dbName.dispose();
+    super.dispose();
+  }
+
+  void _onSelectDbPath(String path) {
+    setState(() {
+      selectedPath = path;
+    });
+  }
+
+  void _onCreateDatabase() async {
+    if (formKey.currentState?.validate() ?? false) {
+      ref
+          .read(sqliteDbProvider.notifier)
+          .createDatabase(dbName: dbName.text.trim(), path: selectedPath);
+    }
   }
 }

@@ -1,17 +1,19 @@
 import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/core/layout/custom_bottom_navbar.dart';
+import 'package:dblite/features/home/providers/db_history_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class BaseLayout extends StatefulWidget {
+class BaseLayout extends ConsumerStatefulWidget {
   const BaseLayout({super.key, required this.child});
 
   final Widget child;
 
   @override
-  State<BaseLayout> createState() => _BaseLayoutState();
+  ConsumerState<BaseLayout> createState() => _BaseLayoutState();
 }
 
-class _BaseLayoutState extends State<BaseLayout> {
+class _BaseLayoutState extends ConsumerState<BaseLayout> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -29,6 +31,14 @@ class _BaseLayoutState extends State<BaseLayout> {
   }
 
   final currentIndexNotifier = ValueNotifier(0);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(dbHistoryProvider.notifier).getDbHistories();
+    });
+  }
 
   void _onBottomNavTap(int index) {
     currentIndexNotifier.value = index;
