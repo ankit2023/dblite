@@ -35,7 +35,8 @@ class DbHistoryNotifier extends Notifier<DbHistoryState> {
         dbName: dbName,
         dbPath: dbPath,
       );
-      state = state.copyWith(histories: [?data, ...state.histories]);
+      if (data == null) return;
+      state = state.copyWith(histories: [data, ...state.histories]);
     } catch (e) {
       state = state.copyWith(error: e.formattedMessage);
     }

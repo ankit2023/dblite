@@ -8,7 +8,9 @@ import 'package:dblite/features/home/providers/db_history_provider.dart';
 import 'package:dblite/features/home/widgets/create_database_bottom_sheet.dart';
 import 'package:dblite/features/home/widgets/db_history_card.dart';
 import 'package:dblite/features/sqlite/providers/sqlite_db_provider.dart';
+import 'package:dblite/core/widgets/custom_explorer/custom_explorer.dart';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
@@ -126,8 +128,18 @@ class HomeScreen extends ConsumerWidget {
       ),
       const PopupMenuDivider(height: 1),
       PopupMenuItem(
-        onTap: () {
-          ref.read(sqliteDbProvider.notifier).openDatabaseFromStorage();
+        onTap: () async {
+          final path = await showCustomExplorer(
+            context: context,
+            onlyFolder: false,
+            allowedExtensions: ['db', 'sqlite', 'sqlite3'],
+          );
+          if (path != null) {
+            final dbName = p.basenameWithoutExtension(path);
+            ref
+                .read(sqliteDbProvider.notifier)
+                .openDatabaseWithNameAndPath(dbName: dbName, dbPath: path);
+          }
         },
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
         child: CustomMenuItemTile(

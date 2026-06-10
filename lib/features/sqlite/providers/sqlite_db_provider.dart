@@ -5,7 +5,6 @@ import 'package:dblite/core/extensions/error_formatter_ext.dart';
 import 'package:dblite/features/home/providers/db_history_provider.dart';
 import 'package:dblite/features/sqlite/models/sqlite_config.dart';
 import 'package:dblite/features/sqlite/models/sqlite_db_state.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -85,19 +84,5 @@ class SqliteDbNotifier extends Notifier<SqliteDbState> {
     } catch (e) {
       state = state.copyWith(isDbLoading: false, error: e.formattedMessage);
     }
-  }
-
-  Future<void> openDatabaseFromStorage() async {
-    final file = await FilePicker.pickFile(
-      dialogTitle: "Select Database",
-      allowedExtensions: ["db", "sqlite"],
-      type: FileType.custom,
-    );
-
-    if (file?.path == null) return;
-    final dbPath = file!.path!;
-    final dbName = file.name;
-
-    openDatabaseWithNameAndPath(dbName: dbName, dbPath: dbPath);
   }
 }

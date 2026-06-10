@@ -1,7 +1,7 @@
+import 'package:dblite/core/widgets/custom_explorer/custom_explorer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
-import 'package:file_picker/file_picker.dart';
 
 class FolderPickerTile extends StatelessWidget {
   const FolderPickerTile({
@@ -17,11 +17,14 @@ class FolderPickerTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () async {
-        final path = await FilePicker.getDirectoryPath(
-          initialDirectory: selectedPath,
-          dialogTitle: "Select Database Location",
+        final path = await showCustomExplorer(
+          context: context,
+          onlyFolder: true,
+          initialPath: selectedPath,
         );
-        if (path != null) onSelect(path);
+        if (path != null) {
+          onSelect(path);
+        }
       },
       borderRadius: BorderRadius.circular(12.r),
       child: Padding(

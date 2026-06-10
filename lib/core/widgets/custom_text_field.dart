@@ -5,7 +5,7 @@ import 'package:gap/gap.dart';
 class CustomTextField extends StatelessWidget {
   const CustomTextField({
     super.key,
-    required this.labelText,
+    this.labelText,
     this.hintText,
     this.controller,
     this.validator,
@@ -14,7 +14,7 @@ class CustomTextField extends StatelessWidget {
     this.prefixIcon,
   });
 
-  final String labelText;
+  final String? labelText;
   final String? hintText;
   final TextEditingController? controller;
   final String? Function(String? text)? validator;
@@ -28,8 +28,10 @@ class CustomTextField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(labelText, style: Theme.of(context).textTheme.labelMedium),
-        Gap(6.h),
+        if (labelText != null) ...[
+          Text(labelText!, style: Theme.of(context).textTheme.labelMedium),
+          Gap(6.h),
+        ],
         TextFormField(
           controller: controller,
           validator: validator,

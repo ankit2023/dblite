@@ -37,10 +37,8 @@ class DbHistoryService {
       CREATE TABLE db_history(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         db_name TEXT NOT NULL,
-        db_type TEXT NOT NULL,
-        db_path TEXT,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
+        db_path TEXT NOT NULL,
+        created_at TEXT NOT NULL
       )
     ''');
   }
@@ -71,9 +69,7 @@ class DbHistoryService {
       limit: 1,
     );
 
-    if (existing.isNotEmpty) {
-      return DbHistory.fromMap(existing.first);
-    }
+    if (existing.isNotEmpty) return null;
 
     final now = DateTime.now();
 
@@ -81,7 +77,7 @@ class DbHistoryService {
       'db_name': dbName,
       'db_path': dbPath,
       'created_at': now.toString(),
-    });
+    }, );
 
     return DbHistory(dbName: dbName, dbPath: dbPath, id: id, createdAt: now);
   }
@@ -89,7 +85,7 @@ class DbHistoryService {
   Future<List<DbHistory>> getHistories() async {
     final db = await database;
 
-    final result = await db.query('db_history', orderBy: 'updated_at DESC');
+    final result = await db.query('db_history', orderBy: 'created_at DESC');
 
     return result.map(DbHistory.fromMap).toList();
   }
