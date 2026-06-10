@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import 'package:dblite/features/sqlite/models/sqlite_config.dart';
+import 'package:dblite/features/sqlite/models/query_result.dart';
 
 class SqliteDbState extends Equatable {
   final SqliteConfig? config;
@@ -9,6 +10,11 @@ class SqliteDbState extends Equatable {
   final bool isLoading;
   final bool isDbLoading;
   final bool openSqlEditor;
+  final QueryResult? queryResult;
+  final List<String> tableNames;
+  final Map<String, List<String>> tableFields;
+  final bool isQueryExecuting;
+  final String? queryError;
 
   const SqliteDbState({
     this.config,
@@ -17,6 +23,11 @@ class SqliteDbState extends Equatable {
     this.isLoading = false,
     this.isDbLoading = false,
     this.openSqlEditor = false,
+    this.queryResult,
+    this.tableNames = const [],
+    this.tableFields = const {},
+    this.isQueryExecuting = false,
+    this.queryError,
   });
 
   SqliteDbState copyWith({
@@ -26,6 +37,13 @@ class SqliteDbState extends Equatable {
     bool? isLoading,
     bool? isDbLoading,
     bool? openSqlEditor,
+    QueryResult? queryResult,
+    List<String>? tableNames,
+    Map<String, List<String>>? tableFields,
+    bool? isQueryExecuting,
+    String? queryError,
+    bool clearQueryError = false,
+    bool clearQueryResult = false,
     int? historyId,
   }) {
     return SqliteDbState(
@@ -35,6 +53,11 @@ class SqliteDbState extends Equatable {
       isLoading: isLoading ?? this.isLoading,
       isDbLoading: isDbLoading ?? this.isDbLoading,
       openSqlEditor: openSqlEditor ?? false,
+      queryResult: clearQueryResult ? null : (queryResult ?? this.queryResult),
+      tableNames: tableNames ?? this.tableNames,
+      tableFields: tableFields ?? this.tableFields,
+      isQueryExecuting: isQueryExecuting ?? this.isQueryExecuting,
+      queryError: clearQueryError ? null : (queryError ?? this.queryError),
     );
   }
 
@@ -47,6 +70,11 @@ class SqliteDbState extends Equatable {
       isDbLoading,
       isLoading,
       openSqlEditor,
+      queryResult,
+      tableNames,
+      tableFields,
+      isQueryExecuting,
+      queryError,
     ];
   }
 }
