@@ -12,4 +12,12 @@ extension AppStoragePreference on SharedPreferences {
     final jsonString = getString('app_theme');
     return AppThemeState.fromMap(jsonDecode(jsonString ?? "{}"));
   }
+
+  Future<void> setOnboardingCompleted(bool completed) async {
+    await setBool('completed_onboarding', completed);
+  }
+
+  bool isOnboardingCompleted() {
+    return getBool('completed_onboarding') ?? false;
+  }
 }

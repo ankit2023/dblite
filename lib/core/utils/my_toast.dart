@@ -8,7 +8,7 @@ abstract final class MyToast {
       type: ToastificationType.success,
       style: ToastificationStyle.fillColored,
       autoCloseDuration: const Duration(seconds: 5),
-      alignment: Alignment.bottomCenter,
+      alignment: Alignment.topRight,
     );
   }
 
@@ -18,7 +18,7 @@ abstract final class MyToast {
       type: ToastificationType.info,
       style: ToastificationStyle.fillColored,
       autoCloseDuration: const Duration(seconds: 5),
-      alignment: Alignment.bottomCenter,
+      alignment: Alignment.topRight,
     );
   }
 
@@ -28,7 +28,7 @@ abstract final class MyToast {
       type: ToastificationType.warning,
       style: ToastificationStyle.fillColored,
       autoCloseDuration: const Duration(seconds: 5),
-      alignment: Alignment.bottomCenter,
+      alignment: Alignment.topRight,
     );
   }
 
@@ -38,7 +38,7 @@ abstract final class MyToast {
       type: ToastificationType.error,
       style: ToastificationStyle.fillColored,
       autoCloseDuration: const Duration(seconds: 5),
-      alignment: Alignment.bottomCenter,
+      alignment: Alignment.topRight,
     );
   }
 

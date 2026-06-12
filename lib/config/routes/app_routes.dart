@@ -6,7 +6,8 @@ enum AppRoutes {
   home(name: "home", path: "/"),
   sqlite(name: 'sqlite', path: '/sqlite'),
   docs(name: "docs", path: "/docs"),
-  docDetails(name: "docDetails", path: "/docs/details");
+  docDetails(name: "docDetails", path: "/docs/details"),
+  onboarding(name: "onboarding", path: "/onboarding");
 
   final String name;
   final String path;
@@ -21,4 +22,5 @@ extension AppRoutesExtension on BuildContext {
   void goToDocs() => goNamed(AppRoutes.docs.name);
   void goToDocDetails(SqlCommands doc) =>
       pushNamed(AppRoutes.docDetails.name, extra: doc);
+  void goToOnboarding() => goNamed(AppRoutes.onboarding.name);
 }

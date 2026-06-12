@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
-import 'package:go_router/go_router.dart';
 
 class ThemeConfigButton extends StatelessWidget {
   const ThemeConfigButton({super.key});
@@ -17,6 +16,7 @@ class ThemeConfigButton extends StatelessWidget {
           context: context,
           useRootNavigator: true,
           showDragHandle: true,
+          scrollControlDisabledMaxHeightRatio: 1,
           builder: (context) {
             return _ThemeConfigBottomSheet();
           },
@@ -39,136 +39,133 @@ class _ThemeConfigBottomSheet extends ConsumerWidget {
     final selectedThemeMode = appTheme.themeMode;
     final selectedPrimaryColor = appTheme.primaryColor;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.w),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                "Theme",
-                style: TextStyle(fontSize: 22.sp, fontWeight: FontWeight.w700),
-              ),
-
-              Gap(10.h),
-
-              Row(
+    return SingleChildScrollView(
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: _ThemeModeTile(
-                      icon: Icons.settings_suggest_rounded,
-                      label: "System",
-                      selected: selectedThemeMode == ThemeMode.system,
-                      onTap: () {
-                        appThemeNotifier.changeTheme(
-                          themeMode: ThemeMode.system,
-                        );
-                      },
+                  Text(
+                    "Theme",
+                    style: TextStyle(
+                      fontSize: 22.sp,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Gap(12.w),
-                  Expanded(
-                    child: _ThemeModeTile(
-                      icon: Icons.light_mode_rounded,
-                      label: "Light",
-                      selected: selectedThemeMode == ThemeMode.light,
-                      onTap: () {
-                        appThemeNotifier.changeTheme(
-                          themeMode: ThemeMode.light,
-                        );
-                      },
-                    ),
-                  ),
-                  Gap(12.w),
-                  Expanded(
-                    child: _ThemeModeTile(
-                      icon: Icons.dark_mode_rounded,
-                      label: "Dark",
-                      selected: selectedThemeMode == ThemeMode.dark,
-                      onTap: () {
-                        appThemeNotifier.changeTheme(themeMode: ThemeMode.dark);
-                      },
-                    ),
+
+                  Gap(10.h),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _ThemeModeTile(
+                          icon: Icons.settings_suggest_rounded,
+                          label: "System",
+                          selected: selectedThemeMode == ThemeMode.system,
+                          onTap: () {
+                            appThemeNotifier.changeTheme(
+                              themeMode: ThemeMode.system,
+                            );
+                          },
+                        ),
+                      ),
+                      Gap(12.w),
+                      Expanded(
+                        child: _ThemeModeTile(
+                          icon: Icons.light_mode_rounded,
+                          label: "Light",
+                          selected: selectedThemeMode == ThemeMode.light,
+                          onTap: () {
+                            appThemeNotifier.changeTheme(
+                              themeMode: ThemeMode.light,
+                            );
+                          },
+                        ),
+                      ),
+                      Gap(12.w),
+                      Expanded(
+                        child: _ThemeModeTile(
+                          icon: Icons.dark_mode_rounded,
+                          label: "Dark",
+                          selected: selectedThemeMode == ThemeMode.dark,
+                          onTap: () {
+                            appThemeNotifier.changeTheme(
+                              themeMode: ThemeMode.dark,
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
+            ),
 
-        Gap(32.h),
+            Gap(32.h),
 
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.w),
-          child: Text(
-            "Accent Color",
-            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600),
-          ),
-        ),
-
-        Gap(16.h),
-
-        SizedBox(
-          height: 54.w,
-          child: ListView.builder(
-            padding: EdgeInsets.symmetric(horizontal: 16.w),
-            scrollDirection: Axis.horizontal,
-            itemCount: colors.length,
-            itemBuilder: (context, index) {
-              final color = colors[index];
-              final isSelected = color == selectedPrimaryColor;
-
-              return InkWell(
-                borderRadius: BorderRadius.circular(100.r),
-                onTap: () {
-                  appThemeNotifier.changeTheme(primaryColor: color);
-                },
-                child: Padding(
-                  padding: EdgeInsets.only(right: 10.w),
-                  child: Container(
-                    width: 54.w,
-                    height: 54.w,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: color,
-                      border: Border.all(
-                        color: isSelected ? Colors.white : Colors.transparent,
-                        width: 3,
-                      ),
-                    ),
-                    child: isSelected
-                        ? Icon(
-                            Icons.check_rounded,
-                            color: Colors.white,
-                            size: 20.sp,
-                          )
-                        : null,
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-
-        const Spacer(),
-
-        SafeArea(
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w),
-            child: FilledButton(
-              onPressed: context.pop,
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
               child: Text(
-                "Done",
-                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600),
+                "Accent Color",
+                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600),
               ),
             ),
-          ),
-        ),
 
-        Gap(MediaQuery.paddingOf(context).bottom),
-      ],
+            Gap(16.h),
+
+            SizedBox(
+              height: 54.w,
+              child: ListView.builder(
+                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                scrollDirection: Axis.horizontal,
+                itemCount: colors.length,
+                itemBuilder: (context, index) {
+                  final color = colors[index];
+                  final isSelected = color == selectedPrimaryColor;
+
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(100.r),
+                    onTap: () {
+                      appThemeNotifier.changeTheme(primaryColor: color);
+                    },
+                    child: Padding(
+                      padding: EdgeInsets.only(right: 10.w),
+                      child: Container(
+                        width: 54.w,
+                        height: 54.w,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: color,
+                          border: Border.all(
+                            color: isSelected
+                                ? Colors.white
+                                : Colors.transparent,
+                            width: 3,
+                          ),
+                        ),
+                        child: isSelected
+                            ? Icon(
+                                Icons.check_rounded,
+                                color: Colors.white,
+                                size: 20.sp,
+                              )
+                            : null,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            Gap(32.h),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -1,15 +1,39 @@
 import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/core/layout/base_layout.dart';
+import 'package:dblite/core/extensions/app_storage_preference.dart';
+import 'package:dblite/core/utils/shared_preference_provider.dart';
 import 'package:dblite/features/docs/docs_screen.dart';
 import 'package:dblite/features/docs/doc_details_screen.dart';
 import 'package:dblite/features/docs/models/sql_commands.dart';
 import 'package:dblite/features/home/home_screen.dart';
+import 'package:dblite/features/onboarding/onboarding_screen.dart';
 import 'package:dblite/features/sqlite/sqlite_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 final class AppRouter {
-  AppRouter() {
-    _router = GoRouter(routes: _routes, debugLogDiagnostics: true);
+  final Ref ref;
+
+  AppRouter(this.ref) {
+    _router = GoRouter(
+      routes: _routes,
+      debugLogDiagnostics: true,
+      redirect: (context, state) {
+        final pref = ref.read(sharedPreferenceProvider);
+        final completed = pref.isOnboardingCompleted();
+        final isGoingToOnboarding = state.matchedLocation == '/onboarding';
+
+        if (!completed) {
+          return '/onboarding';
+        }
+
+        if (completed && isGoingToOnboarding) {
+          return '/';
+        }
+
+        return null;
+      },
+    );
   }
 
   late final GoRouter _router;
@@ -44,6 +68,11 @@ final class AppRouter {
           final doc = state.extra as SqlCommands;
           return DocDetailsScreen(doc: doc);
         },
+      ),
+      GoRoute(
+        name: AppRoutes.onboarding.name,
+        path: AppRoutes.onboarding.path,
+        builder: (context, state) => const OnboardingScreen(),
       ),
     ];
   }

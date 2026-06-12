@@ -14,11 +14,13 @@ class SqlTextEditingController extends TextEditingController {
     final textVal = text;
     if (textVal.isEmpty) return TextSpan(style: style);
 
-    final keywordColor = const Color(0xFF569CD6);
-    final stringColor = const Color(0xFFCE9178);
-    final numberColor = const Color(0xFFB5CEA8);
-    final commentColor = const Color(0xFF6A9955);
-    final tableNameColor = const Color(0xFF4EC9B0);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final keywordColor = isDark ? const Color(0xFF569CD6) : const Color(0xFF0451A5);
+    final stringColor = isDark ? const Color(0xFFCE9178) : const Color(0xFFA31515);
+    final numberColor = isDark ? const Color(0xFFB5CEA8) : const Color(0xFF098658);
+    final commentColor = isDark ? const Color(0xFF6A9955) : const Color(0xFF008000);
+    final tableNameColor = isDark ? const Color(0xFF4EC9B0) : const Color(0xFF267F99);
 
     final List<TextSpan> children = [];
 

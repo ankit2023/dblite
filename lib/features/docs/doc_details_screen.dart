@@ -7,6 +7,123 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 
+class DocDetailsScreen extends StatelessWidget {
+  final SqlCommands doc;
+
+  const DocDetailsScreen({super.key, required this.doc});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(doc.name),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: context.pop,
+        ),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: EdgeInsets.all(16.r),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    "Description",
+                    style: TextStyle(
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 6.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: doc.category.badgeBgColor,
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                  child: Text(
+                    doc.category.label,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.bold,
+                      color: doc.category.badgeTextColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Gap(8.h),
+            Text(
+              doc.description,
+              style: TextStyle(
+                fontSize: 15.sp,
+                height: 1.5,
+                color: isDark ? Colors.grey[300] : Colors.grey[800],
+              ),
+            ),
+            Gap(24.h),
+
+            Text(
+              "Syntax",
+              style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+            ),
+            Gap(4.h),
+            CodeBlock(
+              code: doc.syntax,
+              onCopy: () => _copyToClipboard(context, doc.syntax),
+            ),
+            Gap(24.h),
+
+            if (doc.examples.isNotEmpty) ...[
+              Text(
+                "Examples",
+                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+              ),
+              Gap(8.h),
+              ...doc.examples.map((example) {
+                return Padding(
+                  padding: EdgeInsets.only(bottom: 16.h),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        example.title,
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.grey[300] : Colors.grey[700],
+                        ),
+                      ),
+                      Gap(4.h),
+                      CodeBlock(
+                        code: example.code,
+                        onCopy: () => _copyToClipboard(context, example.code),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _copyToClipboard(BuildContext context, String text) {
+    Clipboard.setData(ClipboardData(text: text)).then((_) {
+      MyToast.success('Copied to clipboard!');
+    });
+  }
+}
+
 class CodeBlock extends StatelessWidget {
   final String code;
   final VoidCallback? onCopy;
@@ -96,117 +213,5 @@ class CodeBlock extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-class DocDetailsScreen extends StatelessWidget {
-  final SqlCommands doc;
-
-  const DocDetailsScreen({super.key, required this.doc});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(doc.name),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: context.pop,
-        ),
-      ),
-      body: ListView(
-        padding: EdgeInsets.all(16.r),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  "Description",
-                  style: TextStyle(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                decoration: BoxDecoration(
-                  color: doc.category.badgeBgColor,
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                child: Text(
-                  doc.category.label,
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.bold,
-                    color: doc.category.badgeTextColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Gap(8.h),
-          Text(
-            doc.description,
-            style: TextStyle(
-              fontSize: 15.sp,
-              height: 1.5,
-              color: isDark ? Colors.grey[300] : Colors.grey[800],
-            ),
-          ),
-          Gap(24.h),
-
-          Text(
-            "Syntax",
-            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
-          ),
-          Gap(4.h),
-          CodeBlock(
-            code: doc.syntax,
-            onCopy: () => _copyToClipboard(context, doc.syntax),
-          ),
-          Gap(24.h),
-
-          if (doc.examples.isNotEmpty) ...[
-            Text(
-              "Examples",
-              style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
-            ),
-            Gap(8.h),
-            ...doc.examples.map((example) {
-              return Padding(
-                padding: EdgeInsets.only(bottom: 16.h),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      example.title,
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.grey[300] : Colors.grey[700],
-                      ),
-                    ),
-                    Gap(4.h),
-                    CodeBlock(
-                      code: example.code,
-                      onCopy: () => _copyToClipboard(context, example.code),
-                    ),
-                  ],
-                ),
-              );
-            }),
-          ],
-        ],
-      ),
-    );
-  }
-
-  void _copyToClipboard(BuildContext context, String text) {
-    Clipboard.setData(ClipboardData(text: text)).then((_) {
-      MyToast.success('Copied to clipboard!');
-    });
   }
 }

@@ -1,3 +1,4 @@
+import 'package:dblite/config/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -19,6 +20,9 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
   String _currentWord = '';
   final GlobalKey _editorKey = GlobalKey();
   double _editorHeight = 150.0;
+  final ScrollController _verticalController = ScrollController();
+  final ScrollController _horizontalController = ScrollController();
+  final ScrollController _errorScrollController = ScrollController();
 
   // Standard SQL keywords list for suggestions
   static const _sqlKeywords = <String>[
@@ -109,6 +113,9 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
   void dispose() {
     _controller.removeListener(_onTextChanged);
     _controller.dispose();
+    _verticalController.dispose();
+    _horizontalController.dispose();
+    _errorScrollController.dispose();
     super.dispose();
   }
 
@@ -376,7 +383,6 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
                             title: Text(
                               suggestion,
                               style: TextStyle(
-                                fontFamily: "monospace",
                                 fontSize: 13.sp,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -412,7 +418,9 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
     // Display inline SQL errors in body
     if (state.queryError != null) {
       return Scrollbar(
+        controller: _errorScrollController,
         child: SingleChildScrollView(
+          controller: _errorScrollController,
           padding: EdgeInsets.all(16.r),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -618,48 +626,55 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
         const Divider(height: 1),
         Expanded(
           child: Scrollbar(
+            controller: _verticalController,
             thumbVisibility: true,
             child: SingleChildScrollView(
+              controller: _verticalController,
               scrollDirection: Axis.vertical,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Theme(
-                  data: Theme.of(
-                    context,
-                  ).copyWith(dividerColor: Colors.grey[300]),
-                  child: DataTable(
-                    headingRowColor: WidgetStateProperty.all(
-                      Theme.of(context).primaryColor.withValues(alpha: 0.08),
-                    ),
-                    headingTextStyle: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).primaryColor,
-                    ),
-                    columns: result.columns.map((col) {
-                      return DataColumn(
-                        label: Text(col, style: TextStyle(fontSize: 13.sp)),
-                      );
-                    }).toList(),
-                    rows: result.rows.map((row) {
-                      return DataRow(
-                        cells: result.columns.map((col) {
-                          final val = row[col];
-                          return DataCell(
-                            Text(
-                              val == null ? "NULL" : val.toString(),
-                              style: TextStyle(
-                                fontFamily: val == null ? null : "monospace",
-                                color: val == null ? Colors.red[300] : null,
-                                fontStyle: val == null
-                                    ? FontStyle.italic
-                                    : null,
-                                fontSize: 13.sp,
+              child: Scrollbar(
+                controller: _horizontalController,
+                thumbVisibility: true,
+                child: SingleChildScrollView(
+                  controller: _horizontalController,
+                  scrollDirection: Axis.horizontal,
+                  child: Theme(
+                    data: Theme.of(
+                      context,
+                    ).copyWith(dividerColor: Colors.grey[300]),
+                    child: DataTable(
+                      headingRowColor: WidgetStateProperty.all(
+                        Theme.of(context).primaryColor.withValues(alpha: 0.08),
+                      ),
+                      headingTextStyle: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).primaryColor,
+                      ),
+                      columns: result.columns.map((col) {
+                        return DataColumn(
+                          label: Text(col, style: TextStyle(fontSize: 13.sp)),
+                        );
+                      }).toList(),
+                      rows: result.rows.map((row) {
+                        return DataRow(
+                          cells: result.columns.map((col) {
+                            final val = row[col];
+                            return DataCell(
+                              Text(
+                                val == null ? "NULL" : val.toString(),
+                                style: TextStyle(
+                                  fontFamily: val == null ? null : "monospace",
+                                  color: val == null ? Colors.red[300] : null,
+                                  fontStyle: val == null
+                                      ? FontStyle.italic
+                                      : null,
+                                  fontSize: 13.sp,
+                                ),
                               ),
-                            ),
-                          );
-                        }).toList(),
-                      );
-                    }).toList(),
+                            );
+                          }).toList(),
+                        );
+                      }).toList(),
+                    ),
                   ),
                 ),
               ),
@@ -671,6 +686,17 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
   }
 
   Widget _buildEditorPanel(SqliteDbState state) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final editorBg = isDark
+        ? const Color(0xFF1E1E1E)
+        : const Color(0xFFF5F5F5);
+    final editorTextColor = isDark
+        ? const Color(0xFFD4D4D4)
+        : const Color(0xFF1E1E1E);
+    final cursorColor = isDark
+        ? const Color(0xFF569CD6)
+        : Theme.of(context).primaryColor;
+
     return Card(
       key: _editorKey,
       margin: EdgeInsets.only(
@@ -684,7 +710,7 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Code text input area (VS Code developer dark theme)
+          // Code text input area
           Padding(
             padding: EdgeInsets.all(12.r),
             child: Row(
@@ -693,7 +719,7 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1E1E1E), // VS Code dark background
+                      color: editorBg,
                       borderRadius: BorderRadius.circular(12.r),
                       border: Border.all(
                         color: Colors.grey.withValues(alpha: 0.3),
@@ -707,18 +733,14 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
                       controller: _controller,
                       maxLines: 4,
                       minLines: 2,
-                      cursorColor: const Color(0xFF569CD6),
+                      cursorColor: cursorColor,
                       style: TextStyle(
-                        fontFamily: "monospace",
                         fontSize: 14.sp,
-                        color: const Color(
-                          0xFFD4D4D4,
-                        ), // VS Code off-white text
+                        color: editorTextColor,
                       ),
                       decoration: const InputDecoration(
                         hintText: "Enter SQL query...",
                         hintStyle: TextStyle(
-                          fontFamily: "monospace",
                           color: Colors.grey,
                         ),
                         border: InputBorder.none,
@@ -732,6 +754,7 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
                 IconButton.filled(
                   icon: const Icon(Icons.play_arrow_rounded),
                   onPressed: _executeCurrentQuery,
+                  color: AppColors.white,
                   style: IconButton.styleFrom(
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12.r),
