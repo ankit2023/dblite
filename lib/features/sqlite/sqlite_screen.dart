@@ -1,4 +1,5 @@
 import 'package:dblite/config/theme/app_colors.dart';
+import 'package:dblite/core/widgets/banner_ad_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -313,90 +314,107 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
           ),
         ],
       ),
-      body: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTap: () => FocusScope.of(context).unfocus(),
-        child: Stack(
-          children: [
-            Column(
-              children: [
-                // Visual Results Panel
-                Expanded(child: _buildResultsView(sqliteState)),
 
-                // Bottom SQL Editor Panel
-                _buildEditorPanel(sqliteState),
-              ],
-            ),
+      body: Column(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: () => FocusScope.of(context).unfocus(),
+              child: Stack(
+                children: [
+                  Column(
+                    children: [
+                      // Visual Results Panel
+                      Expanded(child: _buildResultsView(sqliteState)),
 
-            // Floating Autocomplete Suggestions Overlay Panel
-            if (suggestions.isNotEmpty)
-              Positioned(
-                bottom: _editorHeight + 4.h,
-                left: 16.w,
-                right: 16.w,
-                child: Card(
-                  elevation: 8,
-                  shadowColor: Colors.black.withValues(alpha: 0.35),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.r),
-                    side: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
+                      // Bottom SQL Editor Panel
+                      _buildEditorPanel(sqliteState),
+                    ],
                   ),
-                  child: Container(
-                    constraints: BoxConstraints(maxHeight: 180.h),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12.r),
-                      child: ListView.separated(
-                        shrinkWrap: true,
-                        padding: EdgeInsets.zero,
-                        itemCount: suggestions.length,
-                        separatorBuilder: (context, index) =>
-                            const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final suggestion = suggestions[index];
-                          IconData icon = Icons.code_rounded;
-                          Color iconColor = Theme.of(context).primaryColor;
 
-                          if (_sqlKeywords.contains(suggestion)) {
-                            icon = Icons.terminal_rounded;
-                            iconColor = Colors.orangeAccent;
-                          } else if (_sqlDataTypes.contains(suggestion)) {
-                            icon = Icons.data_object_rounded;
-                            iconColor = Colors.purpleAccent;
-                          } else if (sqliteState.tableNames.contains(
-                            suggestion,
-                          )) {
-                            icon = Icons.table_chart_rounded;
-                            iconColor = Colors.pinkAccent;
-                          } else {
-                            icon = Icons.view_column_rounded;
-                            iconColor = Colors.teal;
-                          }
+                  // Floating Autocomplete Suggestions Overlay Panel
+                  if (suggestions.isNotEmpty)
+                    Positioned(
+                      bottom: _editorHeight + 4.h,
+                      left: 16.w,
+                      right: 16.w,
+                      child: Card(
+                        elevation: 8,
+                        shadowColor: Colors.black.withValues(alpha: 0.35),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                          side: BorderSide(
+                            color: Colors.grey.withValues(alpha: 0.2),
+                          ),
+                        ),
+                        child: Container(
+                          constraints: BoxConstraints(maxHeight: 180.h),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).cardColor,
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12.r),
+                            child: ListView.separated(
+                              shrinkWrap: true,
+                              padding: EdgeInsets.zero,
+                              itemCount: suggestions.length,
+                              separatorBuilder: (context, index) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (context, index) {
+                                final suggestion = suggestions[index];
+                                IconData icon = Icons.code_rounded;
+                                Color iconColor = Theme.of(
+                                  context,
+                                ).primaryColor;
 
-                          return ListTile(
-                            dense: true,
-                            visualDensity: VisualDensity.compact,
-                            leading: Icon(icon, size: 18.sp, color: iconColor),
-                            title: Text(
-                              suggestion,
-                              style: TextStyle(
-                                fontSize: 13.sp,
-                                fontWeight: FontWeight.w500,
-                              ),
+                                if (_sqlKeywords.contains(suggestion)) {
+                                  icon = Icons.terminal_rounded;
+                                  iconColor = Colors.orangeAccent;
+                                } else if (_sqlDataTypes.contains(suggestion)) {
+                                  icon = Icons.data_object_rounded;
+                                  iconColor = Colors.purpleAccent;
+                                } else if (sqliteState.tableNames.contains(
+                                  suggestion,
+                                )) {
+                                  icon = Icons.table_chart_rounded;
+                                  iconColor = Colors.pinkAccent;
+                                } else {
+                                  icon = Icons.view_column_rounded;
+                                  iconColor = Colors.teal;
+                                }
+
+                                return ListTile(
+                                  dense: true,
+                                  visualDensity: VisualDensity.compact,
+                                  leading: Icon(
+                                    icon,
+                                    size: 18.sp,
+                                    color: iconColor,
+                                  ),
+                                  title: Text(
+                                    suggestion,
+                                    style: TextStyle(
+                                      fontSize: 13.sp,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  onTap: () => _applySuggestion(suggestion),
+                                );
+                              },
                             ),
-                            onTap: () => _applySuggestion(suggestion),
-                          );
-                        },
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
+                ],
               ),
-          ],
-        ),
+            ),
+          ),
+
+          const BannerAdWidget(),
+        ],
       ),
     );
   }
@@ -687,9 +705,7 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
 
   Widget _buildEditorPanel(SqliteDbState state) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final editorBg = isDark
-        ? const Color(0xFF1E1E1E)
-        : const Color(0xFFF5F5F5);
+    final editorBg = isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF5F5F5);
     final editorTextColor = isDark
         ? const Color(0xFFD4D4D4)
         : const Color(0xFF1E1E1E);
@@ -734,15 +750,10 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
                       maxLines: 4,
                       minLines: 2,
                       cursorColor: cursorColor,
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        color: editorTextColor,
-                      ),
+                      style: TextStyle(fontSize: 14.sp, color: editorTextColor),
                       decoration: const InputDecoration(
                         hintText: "Enter SQL query...",
-                        hintStyle: TextStyle(
-                          color: Colors.grey,
-                        ),
+                        hintStyle: TextStyle(color: Colors.grey),
                         border: InputBorder.none,
                         isDense: true,
                         contentPadding: EdgeInsets.zero,

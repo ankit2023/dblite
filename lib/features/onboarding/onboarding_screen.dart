@@ -3,6 +3,7 @@ import 'package:dblite/config/theme/app_colors.dart';
 import 'package:dblite/core/extensions/app_storage_preference.dart';
 import 'package:dblite/core/utils/app_images.dart';
 import 'package:dblite/core/utils/shared_preference_provider.dart';
+import 'package:dblite/core/widgets/banner_ad_widget.dart';
 import 'package:dblite/features/onboarding/models/onboarding_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,6 +72,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
+      bottomNavigationBar: const BannerAdWidget(),
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(

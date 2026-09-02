@@ -1,5 +1,6 @@
 import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/core/layout/custom_bottom_navbar.dart';
+import 'package:dblite/core/widgets/banner_ad_widget.dart';
 import 'package:dblite/features/home/providers/db_history_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,14 +19,20 @@ class _BaseLayoutState extends ConsumerState<BaseLayout> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: widget.child,
-      bottomNavigationBar: ValueListenableBuilder(
-        valueListenable: currentIndexNotifier,
-        builder: (context, currentIndex, child) {
-          return CustomBottomNavbar(
-            currentIndex: currentIndex,
-            onTap: _onBottomNavTap,
-          );
-        },
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const BannerAdWidget(),
+          ValueListenableBuilder(
+            valueListenable: currentIndexNotifier,
+            builder: (context, currentIndex, child) {
+              return CustomBottomNavbar(
+                currentIndex: currentIndex,
+                onTap: _onBottomNavTap,
+              );
+            },
+          ),
+        ],
       ),
     );
   }

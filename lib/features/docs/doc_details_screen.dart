@@ -1,4 +1,6 @@
+import 'package:dblite/core/services/ad_service.dart';
 import 'package:dblite/core/utils/my_toast.dart';
+import 'package:dblite/core/widgets/banner_ad_widget.dart';
 import 'package:dblite/features/docs/models/sql_category.dart';
 import 'package:dblite/features/docs/models/sql_commands.dart';
 import 'package:flutter/material.dart';
@@ -7,18 +9,39 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 
-class DocDetailsScreen extends StatelessWidget {
+class DocDetailsScreen extends StatefulWidget {
   final SqlCommands doc;
 
+  /// Adjust this variable to change how many screen opens trigger a full-screen ad (e.g. 10).
+  static int docDetailsAdFrequency = 10;
+  static int _openCount = 0;
+
   const DocDetailsScreen({super.key, required this.doc});
+
+  @override
+  State<DocDetailsScreen> createState() => _DocDetailsScreenState();
+}
+
+class _DocDetailsScreenState extends State<DocDetailsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    DocDetailsScreen._openCount++;
+    if (DocDetailsScreen._openCount % DocDetailsScreen.docDetailsAdFrequency == 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        AdService.showInterstitialAd();
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
+      bottomNavigationBar: const BannerAdWidget(),
       appBar: AppBar(
-        title: Text(doc.name),
+        title: Text(widget.doc.name),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: context.pop,
@@ -45,15 +68,15 @@ class DocDetailsScreen extends StatelessWidget {
                     vertical: 6.h,
                   ),
                   decoration: BoxDecoration(
-                    color: doc.category.badgeBgColor,
+                    color: widget.doc.category.badgeBgColor,
                     borderRadius: BorderRadius.circular(8.r),
                   ),
                   child: Text(
-                    doc.category.label,
+                    widget.doc.category.label,
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.bold,
-                      color: doc.category.badgeTextColor,
+                      color: widget.doc.category.badgeTextColor,
                     ),
                   ),
                 ),
@@ -61,7 +84,7 @@ class DocDetailsScreen extends StatelessWidget {
             ),
             Gap(8.h),
             Text(
-              doc.description,
+              widget.doc.description,
               style: TextStyle(
                 fontSize: 15.sp,
                 height: 1.5,
@@ -76,18 +99,18 @@ class DocDetailsScreen extends StatelessWidget {
             ),
             Gap(4.h),
             CodeBlock(
-              code: doc.syntax,
-              onCopy: () => _copyToClipboard(context, doc.syntax),
+              code: widget.doc.syntax,
+              onCopy: () => _copyToClipboard(context, widget.doc.syntax),
             ),
             Gap(24.h),
 
-            if (doc.examples.isNotEmpty) ...[
+            if (widget.doc.examples.isNotEmpty) ...[
               Text(
                 "Examples",
                 style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
               ),
               Gap(8.h),
-              ...doc.examples.map((example) {
+              ...widget.doc.examples.map((example) {
                 return Padding(
                   padding: EdgeInsets.only(bottom: 16.h),
                   child: Column(

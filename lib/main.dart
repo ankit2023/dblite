@@ -1,6 +1,7 @@
 import 'package:dblite/config/routes/router_provider.dart';
 import 'package:dblite/config/theme/app_theme.dart';
 import 'package:dblite/config/theme/app_theme_provider.dart';
+import 'package:dblite/core/services/ad_service.dart';
 import 'package:dblite/core/utils/shared_preference_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,8 @@ void main() async {
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
+  await AdService.initialize();
+  AdService.loadInterstitialAd();
   final pref = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(
@@ -24,17 +27,30 @@ void main() async {
   );
 }
 
-class MyApp extends ConsumerWidget {
+class MyApp extends ConsumerStatefulWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends ConsumerState<MyApp> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      AdService.showAppOpenInterstitialAdOncePerSession();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     final appThemeState = ref.watch(appThemeProvider);
 
     return ToastificationWrapper(
       child: ScreenUtilInit(
-        designSize: Size(375, 812),
+        designSize: const Size(375, 812),
         minTextAdapt: true,
         builder: (context, child) {
           return MaterialApp.router(

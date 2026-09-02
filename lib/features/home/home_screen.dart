@@ -37,7 +37,9 @@ class HomeScreen extends ConsumerWidget {
       } else if (next.error != null) {
         MyToast.error(next.error!);
       }
-      if (next.openSqlEditor) context.goToSqlite();
+      if (next.openSqlEditor) {
+        context.goToSqlite();
+      }
     });
 
     return Scaffold(
