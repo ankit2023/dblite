@@ -1,40 +1,32 @@
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 class AdService {
   AdService._();
 
-  /// Toggle or set custom debug mode. Defaults to [kDebugMode].
-  static bool isDebug = kDebugMode;
+  /// Toggle or set custom debug mode. Set to false for production Ad Unit IDs.
+  static bool isDebug = false;
 
-  // Production Ad Unit IDs
-  static const String _prodBannerAdUnitId = 'ca-app-pub-6431086869827222/5345191945';
-  static const String _prodInterstitialAdUnitId = 'ca-app-pub-6431086869827222/7754014230';
+  // Production Ad Unit IDs (Android)
+  static const String _prodBannerAdUnitId =
+      'ca-app-pub-6431086869827222/5345191945';
+  static const String _prodInterstitialAdUnitId =
+      'ca-app-pub-6431086869827222/7754014230';
 
-  // Test Ad Unit IDs (Google Standard Test Unit IDs)
-  static const String _testAndroidBannerId = 'ca-app-pub-3940256099942544/6300978111';
-  static const String _testIosBannerId = 'ca-app-pub-3940256099942544/2934735716';
+  // Test Ad Unit IDs (Android)
+  static const String _testBannerAdUnitId =
+      'ca-app-pub-3940256099942544/6300978111';
+  static const String _testInterstitialAdUnitId =
+      'ca-app-pub-3940256099942544/1033173712';
 
-  static const String _testAndroidInterstitialId = 'ca-app-pub-3940256099942544/1033173712';
-  static const String _testIosInterstitialId = 'ca-app-pub-3940256099942544/4411468910';
-
-  /// Returns the appropriate Banner Ad Unit ID based on platform and debug status.
+  /// Returns the appropriate Banner Ad Unit ID.
   static String get bannerAdUnitId {
-    if (isDebug) {
-      if (kIsWeb) return _testAndroidBannerId;
-      return Platform.isAndroid ? _testAndroidBannerId : _testIosBannerId;
-    }
-    return _prodBannerAdUnitId;
+    return isDebug ? _testBannerAdUnitId : _prodBannerAdUnitId;
   }
 
-  /// Returns the appropriate Interstitial Ad Unit ID based on platform and debug status.
+  /// Returns the appropriate Interstitial Ad Unit ID.
   static String get interstitialAdUnitId {
-    if (isDebug) {
-      if (kIsWeb) return _testAndroidInterstitialId;
-      return Platform.isAndroid ? _testAndroidInterstitialId : _testIosInterstitialId;
-    }
-    return _prodInterstitialAdUnitId;
+    return isDebug ? _testInterstitialAdUnitId : _prodInterstitialAdUnitId;
   }
 
   /// Initializes the Google Mobile Ads SDK.
@@ -90,7 +82,9 @@ class AdService {
   }
 
   /// Shows the Interstitial Ad EXACTLY ONCE per app session when the app opens.
-  static void showAppOpenInterstitialAdOncePerSession({VoidCallback? onAdDismissed}) {
+  static void showAppOpenInterstitialAdOncePerSession({
+    VoidCallback? onAdDismissed,
+  }) {
     if (_hasShownSessionInterstitialAd) {
       onAdDismissed?.call();
       return;
@@ -104,9 +98,11 @@ class AdService {
     if (_interstitialAd != null) {
       _showLoadedInterstitialAd(onAdDismissed: onAdDismissed);
     } else {
-      loadInterstitialAd(onAdLoaded: () {
-        _showLoadedInterstitialAd(onAdDismissed: onAdDismissed);
-      });
+      loadInterstitialAd(
+        onAdLoaded: () {
+          _showLoadedInterstitialAd(onAdDismissed: onAdDismissed);
+        },
+      );
     }
   }
 
