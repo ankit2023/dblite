@@ -1,18 +1,22 @@
+import 'dart:async';
+import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/config/theme/app_colors.dart';
 import 'package:dblite/core/utils/my_toast.dart';
 import 'package:dblite/core/widgets/banner_ad_widget.dart';
 import 'package:dblite/features/sqlite/models/sqlite_db_state.dart';
 import 'package:dblite/features/sqlite/providers/sqlite_db_provider.dart';
+import 'package:dblite/features/sqlite/widgets/advanced_filter_sheet.dart';
+import 'package:dblite/features/sqlite/widgets/delete_confirmation_sheet.dart';
 import 'package:dblite/features/sqlite/widgets/record_detail_sheet.dart';
 import 'package:dblite/features/sqlite/widgets/record_form_sheet.dart';
-import 'package:dblite/features/sqlite/widgets/sql_text_editing_controller.dart';
+import 'package:dblite/features/sqlite/widgets/sql_terminal_sheet.dart';
+import 'package:dblite/features/sqlite/widgets/table_structure_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
-
 
 class SqliteScreen extends ConsumerStatefulWidget {
   const SqliteScreen({super.key});
@@ -22,45 +26,24 @@ class SqliteScreen extends ConsumerStatefulWidget {
 }
 
 class _SqliteScreenState extends ConsumerState<SqliteScreen> {
-  late SqlTextEditingController _sqlController;
-  final TextEditingController _searchController = TextEditingController();
   final ScrollController _verticalController = ScrollController();
   final ScrollController _horizontalController = ScrollController();
   final ScrollController _errorScrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
 
-  bool _isSqlConsoleOpen = false;
-  String _currentSearch = '';
+  AdvancedFilterCriteria? _filterCriteria;
+  bool _isHeaderVisible = true;
+  bool _isSearching = false;
+  String _currentSearchText = "";
+  Timer? _searchDebounceTimer;
 
-  static const _sqlKeywords = <String>[
-    'SELECT',
-    'INSERT',
-    'UPDATE',
-    'DELETE',
-    'FROM',
-    'WHERE',
-    'JOIN',
-    'LIMIT',
-    'ORDER BY',
-    'GROUP BY',
-    'VALUES',
-    'SET',
-    'AND',
-    'OR',
-    'NOT',
-    'LIKE',
-    'PRIMARY KEY',
-    'AUTOINCREMENT',
-  ];
+  final Set<int> _selectedRowIndices = {};
+  bool get _isMultiSelectMode => _selectedRowIndices.isNotEmpty;
 
   @override
   void initState() {
     super.initState();
-    final dbState = ref.read(sqliteDbProvider);
-    _sqlController = SqlTextEditingController(
-      text: '',
-      tableNames: dbState.tableNames.toSet(),
-    );
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final state = ref.read(sqliteDbProvider);
       if (state.config != null) {
@@ -71,34 +54,58 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
 
   @override
   void dispose() {
-    _sqlController.dispose();
+    _searchDebounceTimer?.cancel();
     _searchController.dispose();
+    _searchFocusNode.dispose();
     _verticalController.dispose();
     _horizontalController.dispose();
     _errorScrollController.dispose();
     super.dispose();
   }
 
-  void _executeCustomQuery() {
-    final sql = _sqlController.text.trim();
-    if (sql.isEmpty) {
-      MyToast.error("Please enter a SQL query");
+  void _confirmBulkDelete(String tableName, List<Map<String, Object?>> rows) {
+    final selectedRows = _selectedRowIndices
+        .where((i) => i < rows.length)
+        .map((i) => rows[i])
+        .toList();
+
+    if (selectedRows.isEmpty) {
+      MyToast.info("No records selected");
       return;
     }
-    FocusScope.of(context).unfocus();
-    ref.read(sqliteDbProvider.notifier).executeSql(sql);
+
+    DeleteConfirmationSheet.show(
+      context,
+      title: "Delete ${selectedRows.length} Records?",
+      message:
+          "Are you sure you want to delete ${selectedRows.length} selected record(s) from \"$tableName\"? This action cannot be undone.",
+      confirmText: "Delete (${selectedRows.length})",
+      onConfirm: () async {
+        final success = await ref
+            .read(sqliteDbProvider.notifier)
+            .deleteMultipleRecords(tableName, selectedRows);
+
+        if (success && mounted) {
+          setState(() => _selectedRowIndices.clear());
+        }
+      },
+    );
   }
 
-  void _onSearchChanged(String val) {
-    setState(() => _currentSearch = val.trim());
-    final activeTable = ref.read(sqliteDbProvider).activeTable;
-    if (activeTable != null) {
-      ref.read(sqliteDbProvider.notifier).fetchTableData(
-            tableName: activeTable,
-            searchQuery: _currentSearch,
-            offset: 0,
-          );
-    }
+  void _confirmDelete(String tableName, Map<String, Object?> row) {
+    final rowid = row['_rowid_'] as int?;
+    DeleteConfirmationSheet.show(
+      context,
+      title: "Delete Record?",
+      message:
+          "Are you sure you want to delete this row from \"$tableName\"? This action cannot be undone.",
+      confirmText: "Delete",
+      onConfirm: () {
+        ref
+            .read(sqliteDbProvider.notifier)
+            .deleteRecord(tableName, rowid: rowid, originalRow: row);
+      },
+    );
   }
 
   void _openInsertModal(SqliteDbState state) {
@@ -107,67 +114,139 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
       MyToast.error("Please select a table first");
       return;
     }
-    final cols = state.tableFields[activeTable] ??
-        (state.queryResult?.columns ?? []);
+    final cols =
+        state.tableFields[activeTable] ?? (state.queryResult?.columns ?? []);
     if (cols.isEmpty) {
       MyToast.error("Table has no columns");
       return;
     }
+    final colDetails = state.tableColumnDetails[activeTable] ?? [];
 
     RecordFormSheet.show(
       context: context,
       tableName: activeTable,
       columns: cols,
+      columnDetails: colDetails,
       isEdit: false,
       onSave: (values) =>
           ref.read(sqliteDbProvider.notifier).insertRecord(activeTable, values),
     );
   }
 
-  void _openEditModal(String tableName, Map<String, Object?> row, List<String> columns) {
+  Future<void> _openTableStructure(SqliteDbState state) async {
+    final activeTable = state.activeTable;
+    if (activeTable == null) {
+      MyToast.error("Please select a table first");
+      return;
+    }
+    final cols = state.tableColumnDetails[activeTable] ?? [];
+    final ddlSql = await ref
+        .read(sqliteDbProvider.notifier)
+        .getTableSchemaSql(activeTable);
+    if (!mounted) return;
+    TableStructureSheet.show(
+      context,
+      tableName: activeTable,
+      ddlSql: ddlSql,
+      columns: cols,
+    );
+  }
+
+  void _openAdvancedFilter(SqliteDbState state) {
+    final activeTable = state.activeTable;
+    if (activeTable == null) {
+      MyToast.error("Please select a table first");
+      return;
+    }
+    final cols =
+        state.tableFields[activeTable] ?? (state.queryResult?.columns ?? []);
+    if (cols.isEmpty) {
+      MyToast.error("Table has no columns");
+      return;
+    }
+
+    AdvancedFilterSheet.show(
+      context,
+      columns: cols,
+      initialCriteria: _filterCriteria,
+      onApply: (criteria) {
+        setState(() => _filterCriteria = criteria);
+        ref
+            .read(sqliteDbProvider.notifier)
+            .fetchTableData(
+              tableName: activeTable,
+              customWhereClause: criteria.buildWhereClause(),
+              orderBy: criteria.buildOrderByClause(),
+              limit: criteria.limit,
+              searchQuery: _currentSearchText.isEmpty
+                  ? null
+                  : _currentSearchText,
+              offset: 0,
+            );
+      },
+      onReset: () {
+        setState(() => _filterCriteria = null);
+        ref
+            .read(sqliteDbProvider.notifier)
+            .fetchTableData(
+              tableName: activeTable,
+              searchQuery: _currentSearchText.isEmpty
+                  ? null
+                  : _currentSearchText,
+              offset: 0,
+            );
+      },
+    );
+  }
+
+  void _onSearchChanged(String query, SqliteDbState state) {
+    _searchDebounceTimer?.cancel();
+    _searchDebounceTimer = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      setState(() {
+        _currentSearchText = query.trim();
+      });
+      final activeTable = state.activeTable;
+      if (activeTable != null) {
+        ref
+            .read(sqliteDbProvider.notifier)
+            .fetchTableData(
+              tableName: activeTable,
+              offset: 0,
+              searchQuery: _currentSearchText.isEmpty
+                  ? null
+                  : _currentSearchText,
+              customWhereClause: _filterCriteria?.buildWhereClause(),
+              orderBy: _filterCriteria?.buildOrderByClause(),
+              limit: _filterCriteria?.limit,
+            );
+      }
+    });
+  }
+
+  void _openEditModal(
+    String tableName,
+    Map<String, Object?> row,
+    List<String> columns,
+  ) {
     final rowid = row['_rowid_'] as int?;
+    final colDetails =
+        ref.read(sqliteDbProvider).tableColumnDetails[tableName] ?? [];
     RecordFormSheet.show(
       context: context,
       tableName: tableName,
       columns: columns,
+      columnDetails: colDetails,
       initialValues: row,
       isEdit: true,
-      onSave: (values) => ref.read(sqliteDbProvider.notifier).updateRecord(
+      onSave: (values) => ref
+          .read(sqliteDbProvider.notifier)
+          .updateRecord(
             tableName,
             rowid: rowid,
             values: values,
             originalRow: row,
           ),
-    );
-  }
-
-  void _confirmDelete(String tableName, Map<String, Object?> row) {
-    final rowid = row['_rowid_'] as int?;
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Delete Record?"),
-        content: const Text(
-            "Are you sure you want to delete this row? This action cannot be undone."),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text("Cancel"),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              ref.read(sqliteDbProvider.notifier).deleteRecord(
-                    tableName,
-                    rowid: rowid,
-                    originalRow: row,
-                  );
-            },
-            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
-            child: const Text("Delete"),
-          ),
-        ],
-      ),
     );
   }
 
@@ -177,18 +256,17 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final sqliteState = ref.watch(sqliteDbProvider);
 
-    _sqlController.tableNames.clear();
-    _sqlController.tableNames.addAll(sqliteState.tableNames);
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
         statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
-        systemNavigationBarColor:
-            isDark ? AppColors.darkBackground : AppColors.lightBackground,
-        systemNavigationBarIconBrightness:
-            isDark ? Brightness.light : Brightness.dark,
+        systemNavigationBarColor: isDark
+            ? AppColors.darkBackground
+            : AppColors.lightBackground,
+        systemNavigationBarIconBrightness: isDark
+            ? Brightness.light
+            : Brightness.dark,
       ),
       child: Scaffold(
         appBar: AppBar(
@@ -197,7 +275,10 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
             children: [
               Text(
                 sqliteState.config?.name ?? "Database Studio",
-                style: GoogleFonts.outfit(fontSize: 16.sp, fontWeight: FontWeight.bold),
+                style: GoogleFonts.outfit(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               if (sqliteState.config?.path != null)
                 Text(
@@ -210,27 +291,31 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-
             ],
           ),
           actions: [
-            // SQL Console toggle button
+            // Query Logs button with badge
             IconButton(
-              icon: Icon(
-                _isSqlConsoleOpen
-                    ? Icons.terminal_rounded
-                    : Icons.terminal_outlined,
-                color: _isSqlConsoleOpen ? theme.primaryColor : null,
+              icon: Badge(
+                isLabelVisible: sqliteState.queryLogs.isNotEmpty,
+                label: Text("${sqliteState.queryLogs.length}"),
+                child: const Icon(Icons.receipt_long_outlined),
               ),
-              tooltip: _isSqlConsoleOpen ? "Hide SQL Console" : "Open SQL Console",
+              tooltip: "Query Logs",
+              onPressed: () => context.goToSqlLogs(),
+            ),
+            // SQL Terminal Sheet button
+            IconButton(
+              icon: const Icon(Icons.terminal_rounded),
+              tooltip: "Open SQL Terminal",
               onPressed: () {
-                setState(() => _isSqlConsoleOpen = !_isSqlConsoleOpen);
+                SqlTerminalSheet.show(context);
               },
             ),
             // Refresh button
             IconButton(
               icon: const Icon(Icons.refresh_rounded),
-              tooltip: "Refresh Table",
+              tooltip: "Refresh Database",
               onPressed: () {
                 FocusScope.of(context).unfocus();
                 ref.read(sqliteDbProvider.notifier).fetchDatabaseMetadata();
@@ -241,25 +326,24 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
 
         body: Column(
           children: [
-            // Top Table Selector Bar
-            _buildTableSelector(sqliteState),
+            // Top Table Selector Bar (Toggleable)
+            if (_isHeaderVisible) _buildTableSelector(sqliteState),
 
             // Main Content Area
             Expanded(
               child: GestureDetector(
                 behavior: HitTestBehavior.translucent,
-                onTap: () => FocusScope.of(context).unfocus(),
+                onTap: () {
+                  FocusScope.of(context).unfocus();
+                },
                 child: Column(
                   children: [
-                    // Visual Control Toolbar (Search & Actions)
-                    if (sqliteState.activeTable != null)
+                    // Visual Control Toolbar (Actions & Advanced Filter) (Toggleable)
+                    if (_isHeaderVisible && sqliteState.activeTable != null)
                       _buildVisualToolbar(sqliteState),
 
                     // Table View or Custom Query Results
                     Expanded(child: _buildResultsView(sqliteState)),
-
-                    // Collapsible SQL Query Console at bottom
-                    if (_isSqlConsoleOpen) _buildSqlConsole(sqliteState),
                   ],
                 ),
               ),
@@ -290,20 +374,28 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
         ),
         child: Row(
           children: [
-            Icon(Icons.info_outline_rounded,
-                size: 16.sp, color: Colors.grey[500]),
+            Icon(
+              Icons.info_outline_rounded,
+              size: 16.sp,
+              color: Colors.grey[500],
+            ),
             Gap(8.w),
             Expanded(
               child: Text(
                 "No tables yet in this database",
-                style: GoogleFonts.outfit(fontSize: 12.sp, color: Colors.grey[600]),
+                style: GoogleFonts.outfit(
+                  fontSize: 12.sp,
+                  color: Colors.grey[600],
+                ),
               ),
             ),
             TextButton.icon(
               onPressed: () {
-                setState(() => _isSqlConsoleOpen = true);
-                _sqlController.text =
-                    "CREATE TABLE users (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  name TEXT NOT NULL,\n  email TEXT UNIQUE,\n  created_at DATETIME DEFAULT CURRENT_TIMESTAMP\n);";
+                SqlTerminalSheet.show(
+                  context,
+                  initialQuery:
+                      "CREATE TABLE users (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  name TEXT NOT NULL,\n  email TEXT UNIQUE,\n  created_at DATETIME DEFAULT CURRENT_TIMESTAMP\n);",
+                );
               },
               icon: const Icon(Icons.add_rounded, size: 16),
               label: const Text("Create Table"),
@@ -335,6 +427,7 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
           final isSelected = state.activeTable == table;
 
           return ChoiceChip(
+            checkmarkColor: AppColors.white,
             label: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -348,15 +441,20 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
                 if (isSelected && state.activeTableRowCount != null) ...[
                   Gap(6.w),
                   Container(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 5.w,
+                      vertical: 1.h,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.25),
                       borderRadius: BorderRadius.circular(10.r),
                     ),
                     child: Text(
                       "${state.activeTableRowCount}",
-                      style: GoogleFonts.outfit(fontSize: 10.sp, color: Colors.white),
+                      style: GoogleFonts.outfit(
+                        fontSize: 10.sp,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ],
@@ -381,6 +479,13 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
               ),
             ),
             onSelected: (_) {
+              setState(() {
+                _selectedRowIndices.clear();
+                _filterCriteria = null;
+                _isSearching = false;
+                _searchController.clear();
+                _currentSearchText = "";
+              });
               ref.read(sqliteDbProvider.notifier).setActiveTable(table);
             },
           );
@@ -390,52 +495,169 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
   }
 
   Widget _buildVisualToolbar(SqliteDbState state) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final isFiltered =
+        _filterCriteria != null && _filterCriteria!.hasActiveFilters;
+
+    if (_isSearching) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(12.w, 6.h, 12.w, 6.h),
+        child: Container(
+          height: 38.h,
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(10.r),
+          ),
+          child: Row(
+            children: [
+              Gap(10.w),
+              Icon(
+                Icons.search_rounded,
+                size: 18.sp,
+                color: theme.primaryColor,
+              ),
+              Gap(8.w),
+              Expanded(
+                child: TextField(
+                  controller: _searchController,
+                  focusNode: _searchFocusNode,
+                  autofocus: true,
+                  style: GoogleFonts.outfit(fontSize: 13.sp),
+                  decoration: InputDecoration(
+                    hintText: "Search in ${state.activeTable ?? 'table'}...",
+                    hintStyle: GoogleFonts.outfit(
+                      fontSize: 12.5.sp,
+                      color: isDark ? Colors.grey[400] : Colors.grey[500],
+                    ),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(vertical: 8.h),
+                  ),
+                  onChanged: (val) => _onSearchChanged(val, state),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close_rounded, size: 18),
+                tooltip: "Close Search",
+                padding: EdgeInsets.symmetric(horizontal: 8.w),
+                constraints: const BoxConstraints(),
+                onPressed: () {
+                  setState(() {
+                    _isSearching = false;
+                    _searchController.clear();
+                  });
+                  _onSearchChanged("", state);
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Padding(
-      padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 4.h),
+      padding: EdgeInsets.fromLTRB(12.w, 6.h, 12.w, 6.h),
       child: Row(
         children: [
-          // Search & Filter
+          // Search Icon Button (primary color background, white icon)
+          IconButton(
+            onPressed: () {
+              setState(() => _isSearching = true);
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _searchFocusNode.requestFocus();
+              });
+            },
+            icon: const Icon(
+              Icons.search_rounded,
+              size: 18,
+              color: Colors.white,
+            ),
+            tooltip: "Search table",
+            style: IconButton.styleFrom(
+              backgroundColor: theme.primaryColor,
+              padding: EdgeInsets.all(8.r),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10.r),
+              ),
+            ),
+          ),
+          Gap(8.w),
+
+          // Advanced Filter Button (Equally expanded)
           Expanded(
-            child: SizedBox(
-              height: 38.h,
-              child: TextField(
-                controller: _searchController,
-                onChanged: _onSearchChanged,
-                decoration: InputDecoration(
-                  hintText: "Filter ${state.activeTable ?? 'records'}...",
-                  hintStyle: GoogleFonts.outfit(fontSize: 12.sp),
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                  suffixIcon: _currentSearch.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 16),
-                          onPressed: () {
-                            _searchController.clear();
-                            _onSearchChanged('');
-                          },
-                        )
-                      : null,
-                  contentPadding: EdgeInsets.zero,
-                  isDense: true,
+            child: FilledButton.tonalIcon(
+              onPressed: () => _openAdvancedFilter(state),
+              icon: Badge(
+                isLabelVisible: isFiltered,
+                label: Text("${_filterCriteria?.activeCount ?? 0}"),
+                child: const Icon(Icons.filter_list_rounded, size: 15),
+              ),
+              label: Text(
+                isFiltered ? "Filtered" : "Filter",
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              style: FilledButton.styleFrom(
+                padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 8.h),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                textStyle: GoogleFonts.outfit(
+                  fontSize: 11.5.sp,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
           ),
           Gap(8.w),
 
-          // Add Row Button
-          FilledButton.icon(
-            onPressed: () => _openInsertModal(state),
-            icon: const Icon(Icons.add_rounded, size: 16),
-            label: const Text("Add Row"),
-            style: FilledButton.styleFrom(
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10.r),
+          // Add Row Button (Equally expanded)
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: () => _openInsertModal(state),
+              icon: const Icon(Icons.add_rounded, size: 15),
+              label: const Text(
+                "Add Row",
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              textStyle: GoogleFonts.outfit(fontSize: 12.sp, fontWeight: FontWeight.bold),
+              style: FilledButton.styleFrom(
+                padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 8.h),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                textStyle: GoogleFonts.outfit(
+                  fontSize: 11.5.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
           ),
+          Gap(8.w),
 
+          // Table Structure / Code Button (Equally expanded)
+          Expanded(
+            child: FilledButton.tonalIcon(
+              onPressed: () => _openTableStructure(state),
+              icon: const Icon(Icons.schema_outlined, size: 15),
+              label: const Text(
+                "Structure",
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              style: FilledButton.styleFrom(
+                padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 8.h),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                textStyle: GoogleFonts.outfit(
+                  fontSize: 11.5.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -458,8 +680,8 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
       );
     }
 
-    // Display formatted SQL errors if any
-    if (state.queryError != null) {
+    // Only display full-screen error if there is NO query result to display!
+    if (state.queryError != null && state.queryResult == null) {
       return Scrollbar(
         controller: _errorScrollController,
         child: SingleChildScrollView(
@@ -480,8 +702,11 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.error_outline_rounded,
-                        color: Colors.redAccent, size: 20),
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      color: Colors.redAccent,
+                      size: 20,
+                    ),
                     Gap(8.w),
                     Expanded(
                       child: Text(
@@ -494,12 +719,16 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.copy_rounded,
-                          size: 16, color: Colors.redAccent),
+                      icon: const Icon(
+                        Icons.copy_rounded,
+                        size: 16,
+                        color: Colors.redAccent,
+                      ),
                       tooltip: "Copy Error Log",
                       onPressed: () {
                         Clipboard.setData(
-                            ClipboardData(text: state.queryError!));
+                          ClipboardData(text: state.queryError!),
+                        );
                         MyToast.success("Copied error log");
                       },
                     ),
@@ -534,12 +763,18 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.check_circle_rounded,
-                  color: Colors.green, size: 48),
+              const Icon(
+                Icons.check_circle_rounded,
+                color: Colors.green,
+                size: 48,
+              ),
               Gap(12.h),
               Text(
                 "Query Executed",
-                style: GoogleFonts.outfit(fontSize: 16.sp, fontWeight: FontWeight.bold),
+                style: GoogleFonts.outfit(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               Gap(6.h),
               Text(
@@ -556,6 +791,11 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
       );
     }
 
+    final isFiltered =
+        _filterCriteria != null && _filterCriteria!.hasActiveFilters;
+    final isSearching = _currentSearchText.isNotEmpty;
+    final hasFilterOrSearch = isFiltered || isSearching;
+
     if (result.rows.isEmpty) {
       return Center(
         child: Padding(
@@ -566,20 +806,35 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
               Icon(Icons.inbox_rounded, size: 48.sp, color: Colors.grey[400]),
               Gap(12.h),
               Text(
-                _currentSearch.isNotEmpty
+                hasFilterOrSearch
                     ? "No matching records found"
                     : "Table is empty (0 rows)",
-                style: GoogleFonts.outfit(fontSize: 15.sp, fontWeight: FontWeight.w600),
+                style: GoogleFonts.outfit(
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
 
               Gap(6.h),
-              if (_currentSearch.isNotEmpty)
+              if (hasFilterOrSearch)
                 TextButton(
                   onPressed: () {
-                    _searchController.clear();
-                    _onSearchChanged('');
+                    setState(() {
+                      _filterCriteria = null;
+                      _currentSearchText = "";
+                      _searchController.clear();
+                      _isSearching = false;
+                    });
+                    if (state.activeTable != null) {
+                      ref
+                          .read(sqliteDbProvider.notifier)
+                          .fetchTableData(
+                            tableName: state.activeTable,
+                            offset: 0,
+                          );
+                    }
                   },
-                  child: const Text("Clear filter"),
+                  child: const Text("Clear filter / search"),
                 )
               else if (state.activeTable != null)
                 FilledButton.icon(
@@ -599,45 +854,171 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Metrics & Safety Limit Banner
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF111827) : const Color(0xFFF1F5F9),
-            border: Border(
-              bottom: BorderSide(
-                color: theme.dividerColor.withValues(alpha: 0.4),
-                width: 1.r,
+        // Multi-Selection Action Bar OR Metrics & Safety Limit Banner
+        if (_isMultiSelectMode)
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+            decoration: BoxDecoration(
+              color: theme.primaryColor.withValues(alpha: isDark ? 0.2 : 0.1),
+              border: Border(
+                bottom: BorderSide(
+                  color: theme.primaryColor.withValues(alpha: 0.4),
+                  width: 1.r,
+                ),
               ),
             ),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.info_outline_rounded,
-                  size: 14.sp, color: Colors.grey[500]),
-              Gap(6.w),
-              Expanded(
-                child: Text(
-                  "${rows.length} rows displayed (Safety limit: 100 max)",
+            child: Row(
+              children: [
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 18.sp,
+                  color: theme.primaryColor,
+                ),
+                Gap(8.w),
+                Text(
+                  "${_selectedRowIndices.length} selected",
+                  style: GoogleFonts.outfit(
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.bold,
+                    color: theme.primaryColor,
+                  ),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () {
+                    if (_selectedRowIndices.length == rows.length) {
+                      setState(() => _selectedRowIndices.clear());
+                    } else {
+                      setState(() {
+                        _selectedRowIndices.clear();
+                        _selectedRowIndices.addAll(
+                          List.generate(rows.length, (i) => i),
+                        );
+                      });
+                    }
+                  },
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: Text(
+                    _selectedRowIndices.length == rows.length
+                        ? "Deselect All"
+                        : "Select All",
+                    style: GoogleFonts.outfit(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Gap(4.w),
+                if (state.activeTable != null)
+                  FilledButton.icon(
+                    onPressed: () =>
+                        _confirmBulkDelete(state.activeTable!, rows),
+                    icon: const Icon(Icons.delete_sweep_rounded, size: 16),
+                    label: Text("Delete (${_selectedRowIndices.length})"),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.redAccent,
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.symmetric(horizontal: 10.w),
+                      textStyle: GoogleFonts.outfit(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                Gap(4.w),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  tooltip: "Cancel Selection",
+                  onPressed: () => setState(() => _selectedRowIndices.clear()),
+                ),
+              ],
+            ),
+          )
+        else
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF111827) : const Color(0xFFF1F5F9),
+              border: Border(
+                bottom: BorderSide(
+                  color: theme.dividerColor.withValues(alpha: 0.4),
+                  width: 1.r,
+                ),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 14.sp,
+                  color: Colors.grey[500],
+                ),
+                Gap(6.w),
+                Expanded(
+                  child: Text(
+                    "${rows.length} rows displayed (Safety limit: 100 max)",
+                    style: GoogleFonts.outfit(
+                      fontSize: 11.sp,
+                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                    ),
+                  ),
+                ),
+                if (state.activeTable != null && rows.isNotEmpty) ...[
+                  InkWell(
+                    onTap: () {
+                      setState(() {
+                        _selectedRowIndices.clear();
+                        _selectedRowIndices.add(0);
+                      });
+                    },
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 6.w),
+                      child: Text(
+                        "Select rows",
+                        style: GoogleFonts.outfit(
+                          fontSize: 11.5.sp,
+                          fontWeight: FontWeight.bold,
+                          color: theme.primaryColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Gap(8.w),
+                ],
+                Text(
+                  "${result.executionTimeMs} ms",
                   style: GoogleFonts.outfit(
                     fontSize: 11.sp,
+                    fontWeight: FontWeight.w600,
                     color: isDark ? Colors.grey[400] : Colors.grey[600],
                   ),
                 ),
-              ),
-              Text(
-                "${result.executionTimeMs} ms",
-                style: GoogleFonts.outfit(
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.grey[400] : Colors.grey[600],
+                Gap(6.w),
+                // Compact icon button at the far right corner to toggle header
+                IconButton(
+                  icon: Icon(
+                    _isHeaderVisible
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    size: 20.sp,
+                    color: theme.primaryColor,
+                  ),
+                  tooltip: _isHeaderVisible ? "Hide Header" : "Show Header",
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () =>
+                      setState(() => _isHeaderVisible = !_isHeaderVisible),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
 
-        // Interactive Data Grid
+        // Interactive Data Grid (With bottom padding so last row is never hidden by scrollbar)
         Expanded(
           child: Scrollbar(
             controller: _verticalController,
@@ -645,138 +1026,259 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
             child: SingleChildScrollView(
               controller: _verticalController,
               scrollDirection: Axis.vertical,
+              padding: EdgeInsets.only(bottom: 24.h),
               child: Scrollbar(
                 controller: _horizontalController,
                 thumbVisibility: true,
                 child: SingleChildScrollView(
                   controller: _horizontalController,
                   scrollDirection: Axis.horizontal,
-                  child: DataTable(
-                    headingRowHeight: 40.h,
-                    dataRowMinHeight: 44.h,
-                    dataRowMaxHeight: 52.h,
-                    horizontalMargin: 12.w,
-                    columnSpacing: 18.w,
-                    headingRowColor: WidgetStateProperty.all(
-                      theme.primaryColor.withValues(alpha: isDark ? 0.12 : 0.06),
-                    ),
-                    columns: [
-                      DataColumn(
-                        label: Text("#",
-                            style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-                      ),
-                      ...columns.map((col) {
-                        return DataColumn(
-                          label: Text(
-                            col,
-                            style: GoogleFonts.outfit(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12.sp,
-                              color: theme.primaryColor,
-                            ),
-                          ),
-                        );
-                      }),
-                      DataColumn(
-                        label: Text(
-                          "Actions",
-                          style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: 32.h),
+                    child: DataTable(
+                      showCheckboxColumn: _isMultiSelectMode,
+                      headingRowHeight: 40.h,
+                      dataRowMinHeight: 48.h,
+                      dataRowMaxHeight: 56.h,
+                      horizontalMargin: 12.w,
+                      columnSpacing: 18.w,
+                      headingRowColor: WidgetStateProperty.all(
+                        theme.primaryColor.withValues(
+                          alpha: isDark ? 0.12 : 0.06,
                         ),
                       ),
-                    ],
-
-                    rows: List.generate(rows.length, (index) {
-                      final row = rows[index];
-                      final rowNumber = (state.tableOffset + index + 1);
-
-                      return DataRow(
-                        onSelectChanged: (_) {
-                          if (state.activeTable != null) {
-                            RecordDetailSheet.show(
-                              context: context,
-                              tableName: state.activeTable!,
-                              row: row,
-                              onEdit: () => _openEditModal(
-                                  state.activeTable!, row, columns),
-                              onDelete: () =>
-                                  _confirmDelete(state.activeTable!, row),
-                            );
-                          }
-                        },
-                        cells: [
-                          DataCell(
-                            Text(
-                              "$rowNumber",
+                      columns: [
+                        DataColumn(
+                          label: Text(
+                            "#",
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        ...columns.map((col) {
+                          return DataColumn(
+                            label: Text(
+                              col,
                               style: GoogleFonts.outfit(
-                                fontSize: 11.sp,
-                                color: Colors.grey,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12.sp,
+                                color: theme.primaryColor,
                               ),
                             ),
+                          );
+                        }),
+                        DataColumn(
+                          label: Text(
+                            "Actions",
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                          ...columns.map((col) {
-                            final val = row[col];
-                            final isNull = val == null;
-                            return DataCell(
-                              ConstrainedBox(
-                                constraints: BoxConstraints(maxWidth: 180.w),
-                                child: Text(
-                                  isNull ? "NULL" : val.toString(),
-                                  style: isNull
-                                      ? GoogleFonts.outfit(
-                                          color: Colors.red[300],
-                                          fontStyle: FontStyle.italic,
-                                          fontSize: 12.sp,
-                                        )
-                                      : TextStyle(
-                                          fontFamily: "monospace",
-                                          color: isDark
-                                              ? Colors.white
-                                              : Colors.black87,
-                                          fontSize: 12.sp,
+                        ),
+                      ],
+
+                      rows: List.generate(rows.length, (index) {
+                        final row = rows[index];
+                        final rowNumber = (state.tableOffset + index + 1);
+
+                        return DataRow(
+                          selected: _selectedRowIndices.contains(index),
+                          onLongPress: () {
+                            HapticFeedback.mediumImpact();
+                            setState(() {
+                              if (_selectedRowIndices.contains(index)) {
+                                _selectedRowIndices.remove(index);
+                              } else {
+                                _selectedRowIndices.add(index);
+                              }
+                            });
+                          },
+                          onSelectChanged: (isSelected) {
+                            if (_isMultiSelectMode) {
+                              setState(() {
+                                if (_selectedRowIndices.contains(index)) {
+                                  _selectedRowIndices.remove(index);
+                                } else {
+                                  _selectedRowIndices.add(index);
+                                }
+                              });
+                            } else {
+                              // Only show record details when row is clicked, never during multiple selection
+                              if (state.activeTable != null) {
+                                RecordDetailSheet.show(
+                                  context: context,
+                                  tableName: state.activeTable!,
+                                  row: row,
+                                  onEdit: () => _openEditModal(
+                                    state.activeTable!,
+                                    row,
+                                    columns,
+                                  ),
+                                  onDelete: () =>
+                                      _confirmDelete(state.activeTable!, row),
+                                );
+                              }
+                            }
+                          },
+                          cells: [
+                            DataCell(
+                              Text(
+                                "$rowNumber",
+                                style: GoogleFonts.outfit(
+                                  fontSize: 11.sp,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ),
+                            ...columns.map((col) {
+                              final val = row[col];
+                              final isNull = val == null;
+                              return DataCell(
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(maxWidth: 180.w),
+                                  child: Text(
+                                    isNull ? "NULL" : val.toString(),
+                                    style: isNull
+                                        ? GoogleFonts.outfit(
+                                            color: Colors.red[300],
+                                            fontStyle: FontStyle.italic,
+                                            fontSize: 12.sp,
+                                          )
+                                        : TextStyle(
+                                            fontFamily: "monospace",
+                                            color: isDark
+                                                ? Colors.white
+                                                : Colors.black87,
+                                            fontSize: 12.sp,
+                                          ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              );
+                            }),
+                            DataCell(
+                              PopupMenuButton<String>(
+                                icon: const Icon(
+                                  Icons.more_vert_rounded,
+                                  size: 18,
+                                ),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                tooltip: "Row Actions",
+                                onSelected: (value) {
+                                  if (state.activeTable == null) return;
+                                  final tableName = state.activeTable!;
+                                  if (value == 'details') {
+                                    RecordDetailSheet.show(
+                                      context: context,
+                                      tableName: tableName,
+                                      row: row,
+                                      onEdit: () => _openEditModal(
+                                        tableName,
+                                        row,
+                                        columns,
+                                      ),
+                                      onDelete: () =>
+                                          _confirmDelete(tableName, row),
+                                    );
+                                  } else if (value == 'edit') {
+                                    _openEditModal(tableName, row, columns);
+                                  } else if (value == 'select') {
+                                    setState(
+                                      () => _selectedRowIndices.add(index),
+                                    );
+                                  } else if (value == 'delete') {
+                                    _confirmDelete(tableName, row);
+                                  }
+                                },
+                                itemBuilder: (ctx) => [
+                                  PopupMenuItem(
+                                    value: 'details',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.visibility_outlined,
+                                          size: 18.sp,
                                         ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                                        Gap(10.w),
+                                        Text(
+                                          "View Details",
+                                          style: GoogleFonts.outfit(
+                                            fontSize: 13.sp,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'edit',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.edit_outlined,
+                                          size: 18.sp,
+                                          color: theme.primaryColor,
+                                        ),
+                                        Gap(10.w),
+                                        Text(
+                                          "Edit Record",
+                                          style: GoogleFonts.outfit(
+                                            fontSize: 13.sp,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'select',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.checklist_rounded,
+                                          size: 18.sp,
+                                          color: Colors.blueAccent,
+                                        ),
+                                        Gap(10.w),
+                                        Text(
+                                          "Select Row",
+                                          style: GoogleFonts.outfit(
+                                            fontSize: 13.sp,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const PopupMenuDivider(),
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.delete_outline_rounded,
+                                          size: 18.sp,
+                                          color: Colors.redAccent,
+                                        ),
+                                        Gap(10.w),
+                                        Text(
+                                          "Delete Record",
+                                          style: GoogleFonts.outfit(
+                                            fontSize: 13.sp,
+                                            color: Colors.redAccent,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                            );
-                          }),
-                          DataCell(
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.edit_rounded, size: 16),
-                                  tooltip: "Edit Row",
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(),
-                                  color: theme.primaryColor,
-                                  onPressed: () {
-                                    if (state.activeTable != null) {
-                                      _openEditModal(
-                                          state.activeTable!, row, columns);
-                                    }
-                                  },
-                                ),
-                                Gap(10.w),
-                                IconButton(
-                                  icon: const Icon(Icons.delete_outline_rounded,
-                                      size: 16),
-                                  tooltip: "Delete Row",
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(),
-                                  color: Colors.redAccent,
-                                  onPressed: () {
-                                    if (state.activeTable != null) {
-                                      _confirmDelete(state.activeTable!, row);
-                                    }
-                                  },
-                                ),
-                              ],
                             ),
-                          ),
-                        ],
-                      );
-                    }),
+                          ],
+                        );
+                      }),
+                    ),
                   ),
                 ),
               ),
@@ -828,9 +1330,16 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
                 icon: const Icon(Icons.chevron_left_rounded),
                 onPressed: hasPrev
                     ? () {
-                        ref.read(sqliteDbProvider.notifier).fetchTableData(
+                        ref
+                            .read(sqliteDbProvider.notifier)
+                            .fetchTableData(
                               offset: (offset - limit).clamp(0, total),
-                              searchQuery: _currentSearch,
+                              searchQuery: _currentSearchText.isEmpty
+                                  ? null
+                                  : _currentSearchText,
+                              customWhereClause: _filterCriteria
+                                  ?.buildWhereClause(),
+                              orderBy: _filterCriteria?.buildOrderByClause(),
                             );
                       }
                     : null,
@@ -839,173 +1348,21 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
                 icon: const Icon(Icons.chevron_right_rounded),
                 onPressed: hasNext
                     ? () {
-                        ref.read(sqliteDbProvider.notifier).fetchTableData(
+                        ref
+                            .read(sqliteDbProvider.notifier)
+                            .fetchTableData(
                               offset: offset + limit,
-                              searchQuery: _currentSearch,
+                              searchQuery: _currentSearchText.isEmpty
+                                  ? null
+                                  : _currentSearchText,
+                              customWhereClause: _filterCriteria
+                                  ?.buildWhereClause(),
+                              orderBy: _filterCriteria?.buildOrderByClause(),
                             );
                       }
                     : null,
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSqlConsole(SqliteDbState state) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final editorBg =
-        isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: theme.dividerColor.withValues(alpha: 0.6),
-            width: 1.r,
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 10,
-            offset: const Offset(0, -3),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Header of SQL console
-          Padding(
-            padding: EdgeInsets.fromLTRB(14.w, 8.h, 8.w, 4.h),
-            child: Row(
-              children: [
-                Icon(Icons.terminal_rounded,
-                    size: 16.sp, color: theme.primaryColor),
-                Gap(8.w),
-                Text(
-                  "SQL Query Terminal",
-                  style: GoogleFonts.outfit(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.bold,
-                    color: theme.primaryColor,
-                  ),
-                ),
-                Gap(8.w),
-                Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.h),
-                  decoration: BoxDecoration(
-                    color: theme.primaryColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(6.r),
-                  ),
-                  child: Text(
-                    "Auto LIMIT 100",
-                    style: GoogleFonts.outfit(
-                      fontSize: 9.sp,
-                      fontWeight: FontWeight.w600,
-                      color: theme.primaryColor,
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 18),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  onPressed: () => setState(() => _isSqlConsoleOpen = false),
-                ),
-              ],
-            ),
-          ),
-
-          // Keyword quick chips
-          SizedBox(
-            height: 32.h,
-            child: ListView.separated(
-              padding: EdgeInsets.symmetric(horizontal: 12.w),
-              scrollDirection: Axis.horizontal,
-              itemCount: _sqlKeywords.length,
-              separatorBuilder: (context, index) => Gap(6.w),
-              itemBuilder: (context, index) {
-                final kw = _sqlKeywords[index];
-                return ActionChip(
-                  label: Text(kw),
-                  padding: EdgeInsets.zero,
-                  labelPadding: EdgeInsets.symmetric(horizontal: 6.w),
-                  labelStyle: GoogleFonts.outfit(
-                    fontSize: 10.sp,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  onPressed: () {
-                    final t = _sqlController.text;
-                    _sqlController.text = t.isEmpty ? '$kw ' : '$t $kw ';
-                    _sqlController.selection = TextSelection.collapsed(
-                      offset: _sqlController.text.length,
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-
-          Gap(6.h),
-
-          // Code text input area
-          Padding(
-            padding: EdgeInsets.fromLTRB(12.w, 0, 12.w, 10.h),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: editorBg,
-                      borderRadius: BorderRadius.circular(10.r),
-                      border: Border.all(
-                        color: theme.dividerColor.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 10.w,
-                      vertical: 8.h,
-                    ),
-                    child: TextField(
-                      controller: _sqlController,
-                      maxLines: 3,
-                      minLines: 2,
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        fontFamily: "monospace",
-                      ),
-                      decoration: InputDecoration(
-                        hintText: "SELECT * FROM ...",
-                        hintStyle: GoogleFonts.outfit(color: Colors.grey, fontSize: 13.sp),
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                    ),
-                  ),
-                ),
-                Gap(8.w),
-                IconButton.filled(
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  tooltip: "Run Query",
-                  onPressed: _executeCustomQuery,
-                  style: IconButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10.r),
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),

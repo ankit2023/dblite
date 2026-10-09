@@ -42,84 +42,136 @@ class _DocsScreenState extends State<DocsScreen> {
       }).toList();
     }
 
+    final theme = Theme.of(context);
+
     return Scaffold(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Search Field
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (val) => setState(() => _searchQuery = val.trim()),
-              decoration: InputDecoration(
-                hintText: "Search commands, syntax, or keywords...",
-                hintStyle: GoogleFonts.outfit(fontSize: 13.sp),
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear_rounded, size: 18),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _searchQuery = '');
-                        },
-                      )
-                    : null,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 16.w,
-                  vertical: 10.h,
+      body: CustomScrollView(
+        slivers: [
+          // 1. Search Field (scrolls away, not sticky)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 6.h),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                decoration: InputDecoration(
+                  hintText: "Search commands, syntax, or keywords...",
+                  hintStyle: GoogleFonts.outfit(fontSize: 13.sp),
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        )
+                      : null,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 10.h,
+                  ),
                 ),
               ),
             ),
           ),
 
-          // Categories Filter
-          SqlCommandCategoriesSection(
-            selectedCategory: _selectedCategory,
-            onCategorySelected: (category) {
-              setState(() {
-                _selectedCategory = category;
-              });
-            },
+          // 2. Filter Header (scrolls with content, then sticks at top)
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _StickyCategoryHeaderDelegate(
+              selectedCategory: _selectedCategory,
+              onCategorySelected: (category) {
+                setState(() {
+                  _selectedCategory = category;
+                });
+              },
+              backgroundColor: theme.scaffoldBackgroundColor,
+            ),
           ),
 
-          // Commands List
-          Expanded(
-            child: docs.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.search_off_rounded,
-                          size: 48.sp,
-                          color: Colors.grey,
-                        ),
-                        Gap(12.h),
-                        Text(
-                          "No commands found",
-                          style: GoogleFonts.outfit(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
+          // 3. Commands List or Empty State
+          if (docs.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.search_off_rounded,
+                      size: 48.sp,
+                      color: Colors.grey,
                     ),
-                  )
-                : ListView.builder(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 16.w,
-                      vertical: 8.h,
+                    Gap(12.h),
+                    Text(
+                      "No commands found",
+                      style: GoogleFonts.outfit(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey,
+                      ),
                     ),
-                    itemCount: docs.length,
-                    itemBuilder: (context, index) {
-                      return SqlCommandTile(command: docs[index]);
-                    },
-                  ),
-          ),
+                  ],
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: EdgeInsets.symmetric(
+                horizontal: 16.w,
+                vertical: 8.h,
+              ),
+              sliver: SliverList.builder(
+                itemCount: docs.length,
+                itemBuilder: (context, index) {
+                  return SqlCommandTile(command: docs[index]);
+                },
+              ),
+            ),
         ],
       ),
     );
+  }
+}
+
+class _StickyCategoryHeaderDelegate extends SliverPersistentHeaderDelegate {
+  final SqlCategory? selectedCategory;
+  final ValueChanged<SqlCategory?> onCategorySelected;
+  final Color backgroundColor;
+
+  const _StickyCategoryHeaderDelegate({
+    required this.selectedCategory,
+    required this.onCategorySelected,
+    required this.backgroundColor,
+  });
+
+  @override
+  double get minExtent => 52.h;
+
+  @override
+  double get maxExtent => 52.h;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return Container(
+      color: backgroundColor,
+      alignment: Alignment.centerLeft,
+      padding: EdgeInsets.symmetric(vertical: 2.h),
+      child: SqlCommandCategoriesSection(
+        selectedCategory: selectedCategory,
+        onCategorySelected: onCategorySelected,
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _StickyCategoryHeaderDelegate oldDelegate) {
+    return oldDelegate.selectedCategory != selectedCategory ||
+        oldDelegate.backgroundColor != backgroundColor;
   }
 }

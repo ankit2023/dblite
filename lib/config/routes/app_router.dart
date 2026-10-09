@@ -7,6 +7,7 @@ import 'package:dblite/features/docs/doc_details_screen.dart';
 import 'package:dblite/features/docs/models/sql_commands.dart';
 import 'package:dblite/features/home/home_screen.dart';
 import 'package:dblite/features/onboarding/onboarding_screen.dart';
+import 'package:dblite/features/sqlite/screens/sql_logs_screen.dart';
 import 'package:dblite/features/sqlite/sqlite_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -60,6 +61,11 @@ final class AppRouter {
         name: AppRoutes.sqlite.name,
         path: AppRoutes.sqlite.path,
         builder: (context, state) => SqliteScreen(),
+      ),
+      GoRoute(
+        name: AppRoutes.sqlLogs.name,
+        path: AppRoutes.sqlLogs.path,
+        builder: (context, state) => const SqlLogsScreen(),
       ),
       GoRoute(
         name: AppRoutes.docDetails.name,

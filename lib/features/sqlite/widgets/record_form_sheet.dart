@@ -1,12 +1,13 @@
+import 'package:dblite/features/sqlite/models/column_info.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class RecordFormSheet extends StatefulWidget {
-
   final String tableName;
   final List<String> columns;
+  final List<ColumnInfo> columnDetails;
   final Map<String, Object?>? initialValues;
   final Future<bool> Function(Map<String, Object?> values) onSave;
   final bool isEdit;
@@ -15,6 +16,7 @@ class RecordFormSheet extends StatefulWidget {
     super.key,
     required this.tableName,
     required this.columns,
+    this.columnDetails = const [],
     this.initialValues,
     required this.onSave,
     this.isEdit = false,
@@ -24,6 +26,7 @@ class RecordFormSheet extends StatefulWidget {
     required BuildContext context,
     required String tableName,
     required List<String> columns,
+    List<ColumnInfo> columnDetails = const [],
     Map<String, Object?>? initialValues,
     required Future<bool> Function(Map<String, Object?> values) onSave,
     bool isEdit = false,
@@ -38,6 +41,7 @@ class RecordFormSheet extends StatefulWidget {
       builder: (context) => RecordFormSheet(
         tableName: tableName,
         columns: columns,
+        columnDetails: columnDetails,
         initialValues: initialValues,
         onSave: onSave,
         isEdit: isEdit,
@@ -50,12 +54,19 @@ class RecordFormSheet extends StatefulWidget {
 }
 
 class _RecordFormSheetState extends State<RecordFormSheet> {
+  final _formKey = GlobalKey<FormState>();
   final Map<String, TextEditingController> _controllers = {};
   bool _isLoading = false;
+
+  late final Map<String, ColumnInfo> _colInfoMap;
 
   @override
   void initState() {
     super.initState();
+    _colInfoMap = {
+      for (final info in widget.columnDetails) info.name: info,
+    };
+
     for (final col in widget.columns) {
       if (col == '_rowid_') continue;
       final val = widget.initialValues?[col];
@@ -73,22 +84,134 @@ class _RecordFormSheetState extends State<RecordFormSheet> {
     super.dispose();
   }
 
+  ColumnInfo _getInfoForCol(String col) {
+    if (_colInfoMap.containsKey(col)) {
+      return _colInfoMap[col]!;
+    }
+    // Infer if column detail is missing
+    final lower = col.toLowerCase();
+    if (lower == 'id' || lower.endsWith('_id')) {
+      return ColumnInfo(name: col, type: 'INTEGER', isPrimaryKey: lower == 'id');
+    }
+    if (lower.contains('date') || lower.contains('time') || lower.contains('created_at') || lower.endsWith('_at')) {
+      return ColumnInfo(name: col, type: 'DATETIME');
+    }
+    if (lower.contains('is_') || lower.contains('has_') || lower.contains('active')) {
+      return ColumnInfo(name: col, type: 'BOOLEAN');
+    }
+    return ColumnInfo(name: col, type: 'TEXT');
+  }
+
+  Future<void> _pickDateTime(String col, ColumnInfo info) async {
+    final controller = _controllers[col];
+    if (controller == null) return;
+
+    final now = DateTime.now();
+    DateTime initialDate = now;
+    TimeOfDay initialTime = TimeOfDay.fromDateTime(now);
+
+    // Try parsing existing text if present
+    if (controller.text.isNotEmpty) {
+      final parsed = DateTime.tryParse(controller.text);
+      if (parsed != null) {
+        initialDate = parsed;
+        initialTime = TimeOfDay.fromDateTime(parsed);
+      }
+    }
+
+    if (info.isTimeOnly) {
+      final pickedTime = await showTimePicker(
+        context: context,
+        initialTime: initialTime,
+      );
+      if (pickedTime != null && mounted) {
+        final h = pickedTime.hour.toString().padLeft(2, '0');
+        final m = pickedTime.minute.toString().padLeft(2, '0');
+        controller.text = '$h:$m:00';
+      }
+      return;
+    }
+
+    final pickedDate = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: DateTime(1970),
+      lastDate: DateTime(2100),
+    );
+
+    if (pickedDate == null || !mounted) return;
+
+    if (info.isDateOnly) {
+      final y = pickedDate.year.toString();
+      final m = pickedDate.month.toString().padLeft(2, '0');
+      final d = pickedDate.day.toString().padLeft(2, '0');
+      controller.text = '$y-$m-$d';
+      return;
+    }
+
+    // Otherwise Pick Date & Time
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: initialTime,
+    );
+
+    if (!mounted) return;
+
+    final y = pickedDate.year.toString();
+    final m = pickedDate.month.toString().padLeft(2, '0');
+    final d = pickedDate.day.toString().padLeft(2, '0');
+
+    if (pickedTime != null) {
+      final hh = pickedTime.hour.toString().padLeft(2, '0');
+      final mm = pickedTime.minute.toString().padLeft(2, '0');
+      controller.text = '$y-$m-$d $hh:$mm:00';
+    } else {
+      controller.text = '$y-$m-$d 00:00:00';
+    }
+  }
+
+  Color _getTypeBadgeColor(ColumnInfo info, ThemeData theme) {
+    if (info.isInteger) return Colors.blueAccent;
+    if (info.isReal) return Colors.orangeAccent;
+    if (info.isBoolean) return Colors.tealAccent.shade700;
+    if (info.isDateTime) return Colors.purpleAccent;
+    return theme.primaryColor;
+  }
+
   Future<void> _handleSave() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
     setState(() => _isLoading = true);
     final values = <String, Object?>{};
+
     _controllers.forEach((col, controller) {
       final text = controller.text.trim();
+      final info = _getInfoForCol(col);
+
       if (text.isEmpty) {
-        values[col] = null;
+        // If column is auto-increment PK on insert, omit it
+        if (!widget.isEdit && info.isPrimaryKey && info.isInteger) {
+          // Do not send, let SQLite auto-generate
+        } else {
+          values[col] = null;
+        }
       } else {
-        // Auto convert numbers or booleans if applicable
-        final asNum = num.tryParse(text);
-        if (asNum != null) {
-          values[col] = asNum;
-        } else if (text.toLowerCase() == 'true') {
-          values[col] = 1;
-        } else if (text.toLowerCase() == 'false') {
-          values[col] = 0;
+        if (info.isInteger) {
+          final asInt = int.tryParse(text);
+          values[col] = asInt ?? text;
+        } else if (info.isReal) {
+          final asNum = num.tryParse(text);
+          values[col] = asNum ?? text;
+        } else if (info.isBoolean) {
+          if (text == '1' || text.toLowerCase() == 'true') {
+            values[col] = 1;
+          } else if (text == '0' || text.toLowerCase() == 'false') {
+            values[col] = 0;
+          } else {
+            values[col] = text;
+          }
         } else {
           values[col] = text;
         }
@@ -118,129 +241,339 @@ class _RecordFormSheetState extends State<RecordFormSheet> {
         16.w,
         MediaQuery.of(context).viewInsets.bottom + 16.h,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: EdgeInsets.all(8.r),
-                decoration: BoxDecoration(
-                  color: theme.primaryColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10.r),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Sheet Header
+            Row(
+              children: [
+                Container(
+                  padding: EdgeInsets.all(8.r),
+                  decoration: BoxDecoration(
+                    color: theme.primaryColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                  child: Icon(
+                    widget.isEdit
+                        ? Icons.edit_note_rounded
+                        : Icons.add_circle_outline_rounded,
+                    color: theme.primaryColor,
+                    size: 20.sp,
+                  ),
                 ),
-                child: Icon(
-                  widget.isEdit ? Icons.edit_note_rounded : Icons.add_circle_outline_rounded,
-                  color: theme.primaryColor,
-                  size: 20.sp,
+                Gap(10.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.isEdit ? "Edit Record" : "Insert New Record",
+                        style: GoogleFonts.outfit(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        "Table: ${widget.tableName}",
+                        style: GoogleFonts.outfit(
+                          fontSize: 12.sp,
+                          color: isDark ? Colors.grey[400] : Colors.grey[600],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+            Gap(12.h),
+            Divider(height: 1, color: theme.dividerColor),
+            Gap(12.h),
+
+            // Scrollable inputs
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                itemCount: editableCols.length,
+                separatorBuilder: (context, index) => Gap(14.h),
+                itemBuilder: (context, index) {
+                  final col = editableCols[index];
+                  final controller = _controllers[col]!;
+                  final info = _getInfoForCol(col);
+                  final badgeColor = _getTypeBadgeColor(info, theme);
+
+                  TextInputType keyboardType;
+                  if (info.isInteger) {
+                    keyboardType = const TextInputType.numberWithOptions(
+                      signed: true,
+                    );
+                  } else if (info.isReal) {
+                    keyboardType = const TextInputType.numberWithOptions(
+                      decimal: true,
+                      signed: true,
+                    );
+                  } else if (info.isDateTime) {
+                    keyboardType = TextInputType.datetime;
+                  } else {
+                    keyboardType = TextInputType.text;
+                  }
+
+                  String hintText;
+                  if (info.isPrimaryKey && !widget.isEdit && info.isInteger) {
+                    hintText = "Auto-generated (leave blank or enter ID)";
+                  } else if (info.isDateTime) {
+                    hintText = info.isDateOnly
+                        ? "YYYY-MM-DD"
+                        : (info.isTimeOnly
+                            ? "HH:MM:SS"
+                            : "YYYY-MM-DD HH:MM:SS");
+                  } else if (info.isBoolean) {
+                    hintText = "1 (true), 0 (false) or NULL";
+                  } else if (info.isInteger) {
+                    hintText = "Enter integer number (e.g. 10)";
+                  } else if (info.isReal) {
+                    hintText = "Enter decimal number (e.g. 19.99)";
+                  } else {
+                    hintText = "Enter ${info.type.toLowerCase()} value...";
+                  }
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Column Name & Metadata Tags
+                      Row(
+                        children: [
+                          Text(
+                            col,
+                            style: GoogleFonts.outfit(
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w700,
+                              color: isDark ? Colors.white : Colors.black87,
+                            ),
+                          ),
+                          Gap(6.w),
+                          // Type Badge
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 6.w,
+                              vertical: 1.5.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: badgeColor.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(5.r),
+                            ),
+                            child: Text(
+                              info.type,
+                              style: GoogleFonts.outfit(
+                                fontSize: 9.sp,
+                                fontWeight: FontWeight.w700,
+                                color: badgeColor,
+                              ),
+                            ),
+                          ),
+                          if (info.isPrimaryKey) ...[
+                            Gap(4.w),
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 5.w,
+                                vertical: 1.5.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.amber.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(5.r),
+                              ),
+                              child: Text(
+                                "PK",
+                                style: GoogleFonts.outfit(
+                                  fontSize: 9.sp,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.amber[800],
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (info.notNull) ...[
+                            Gap(4.w),
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 5.w,
+                                vertical: 1.5.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.redAccent.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(5.r),
+                              ),
+                              child: Text(
+                                "NOT NULL",
+                                style: GoogleFonts.outfit(
+                                  fontSize: 8.5.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.redAccent,
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (info.defaultValue != null) ...[
+                            Gap(6.w),
+                            Expanded(
+                              child: Text(
+                                "default: ${info.defaultValue}",
+                                style: GoogleFonts.outfit(
+                                  fontSize: 10.sp,
+                                  fontStyle: FontStyle.italic,
+                                  color: Colors.grey,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      Gap(6.h),
+
+                      // Input Field with type validation & picker
+                      TextFormField(
+                        controller: controller,
+                        keyboardType: keyboardType,
+                        style: GoogleFonts.outfit(fontSize: 13.sp),
+                        decoration: InputDecoration(
+                          hintText: hintText,
+                          hintStyle: GoogleFonts.outfit(
+                            fontSize: 12.sp,
+                            color: Colors.grey,
+                          ),
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 12.w,
+                            vertical: 11.h,
+                          ),
+                          suffixIcon: info.isDateTime
+                              ? IconButton(
+                                  icon: const Icon(
+                                    Icons.calendar_today_rounded,
+                                    size: 18,
+                                  ),
+                                  tooltip: "Pick Date & Time",
+                                  onPressed: () =>
+                                      _pickDateTime(col, info),
+                                )
+                              : (info.isBoolean
+                                  ? Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              controller.text = '1',
+                                          style: TextButton.styleFrom(
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 6.w,
+                                            ),
+                                          ),
+                                          child: const Text("TRUE"),
+                                        ),
+                                        TextButton(
+                                          onPressed: () =>
+                                              controller.text = '0',
+                                          style: TextButton.styleFrom(
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 6.w,
+                                            ),
+                                          ),
+                                          child: const Text("FALSE"),
+                                        ),
+                                      ],
+                                    )
+                                  : (controller.text.isNotEmpty
+                                      ? IconButton(
+                                          icon: const Icon(
+                                            Icons.clear_rounded,
+                                            size: 16,
+                                          ),
+                                          onPressed: () => controller.clear(),
+                                        )
+                                      : null)),
+                        ),
+                        validator: (value) {
+                          final text = value?.trim() ?? '';
+                          final isAutoPk = !widget.isEdit &&
+                              info.isPrimaryKey &&
+                              info.isInteger;
+
+                          if (info.notNull &&
+                              text.isEmpty &&
+                              !isAutoPk &&
+                              info.defaultValue == null) {
+                            return "This field is required (NOT NULL)";
+                          }
+
+                          if (text.isEmpty) {
+                            return null;
+                          }
+
+                          if (info.isInteger) {
+                            if (int.tryParse(text) == null) {
+                              return "Must be a valid integer (e.g. 10)";
+                            }
+                          } else if (info.isReal) {
+                            if (num.tryParse(text) == null) {
+                              return "Must be a valid number (e.g. 10.5)";
+                            }
+                          } else if (info.isBoolean) {
+                            final lower = text.toLowerCase();
+                            if (lower != '1' &&
+                                lower != '0' &&
+                                lower != 'true' &&
+                                lower != 'false') {
+                              return "Must be 1, 0, true, or false";
+                            }
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+
+            Gap(16.h),
+            FilledButton(
+              onPressed: _isLoading ? null : _handleSave,
+              style: FilledButton.styleFrom(
+                padding: EdgeInsets.symmetric(vertical: 13.h),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.r),
                 ),
               ),
-              Gap(10.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.isEdit ? "Edit Record" : "Insert New Record",
+              child: _isLoading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(
+                      widget.isEdit ? "Save Changes" : "Insert Record",
                       style: GoogleFonts.outfit(
-                        fontSize: 16.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    Text(
-                      "Table: ${widget.tableName}",
-                      style: GoogleFonts.outfit(
-                        fontSize: 12.sp,
-                        color: isDark ? Colors.grey[400] : Colors.grey[600],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close_rounded),
-                onPressed: () => Navigator.pop(context),
-              ),
-            ],
-          ),
-          Gap(12.h),
-          Divider(height: 1, color: theme.dividerColor),
-          Gap(12.h),
-
-          // Scrollable inputs
-          Flexible(
-            child: ListView.separated(
-              shrinkWrap: true,
-              itemCount: editableCols.length,
-              separatorBuilder: (context, index) => Gap(12.h),
-              itemBuilder: (context, index) {
-                final col = editableCols[index];
-                final controller = _controllers[col]!;
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      col,
-                      style: GoogleFonts.outfit(
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w600,
-                        color: theme.primaryColor,
-                      ),
-                    ),
-                    Gap(4.h),
-                    TextField(
-                      controller: controller,
-                      style: GoogleFonts.outfit(fontSize: 13.sp),
-                      decoration: InputDecoration(
-                        hintText: "NULL",
-                        hintStyle: GoogleFonts.outfit(
-                          fontStyle: FontStyle.italic,
-                          fontSize: 12.sp,
-                          color: Colors.grey,
-                        ),
-                        isDense: true,
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 12.w,
-                          vertical: 10.h,
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
             ),
-          ),
-
-          Gap(16.h),
-          FilledButton(
-            onPressed: _isLoading ? null : _handleSave,
-            style: FilledButton.styleFrom(
-              padding: EdgeInsets.symmetric(vertical: 13.h),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-            ),
-            child: _isLoading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : Text(
-                    widget.isEdit ? "Save Changes" : "Insert Record",
-                    style: GoogleFonts.outfit(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-          ),
-
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -14,7 +14,6 @@ import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:path/path.dart' as p;
 
-
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -31,17 +30,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final isDark = theme.brightness == Brightness.dark;
 
     ref.listen(dbHistoryProvider, (prev, next) {
-      if (next.success != null) {
-        MyToast.success(next.success!);
-      } else if (next.error != null) {
+      if (next.error != null && prev?.error != next.error) {
         MyToast.error(next.error!);
       }
     });
 
     ref.listen(sqliteDbProvider, (previous, next) {
-      if (next.success != null) {
+      if (next.success != null && previous?.success != next.success) {
         MyToast.success(next.success!);
-      } else if (next.error != null) {
+      } else if (next.error != null && previous?.error != next.error) {
         MyToast.error(next.error!);
       }
       if (next.openSqlEditor) {
@@ -50,18 +47,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showActionSheet(context),
-        backgroundColor: theme.primaryColor,
-        foregroundColor: Colors.white,
-        elevation: 4,
-        icon: const Icon(Icons.add_rounded),
-        label: Text(
-          "New DB",
-          style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
-        ),
-      ),
-
       body: RefreshIndicator(
         onRefresh: () async {
           ref.read(dbHistoryProvider.notifier).getDbHistories();
@@ -205,11 +190,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             dbPath: history.dbPath,
                           );
                     },
-                    onDelete: () {
-                      ref
-                          .read(dbHistoryProvider.notifier)
-                          .removeHistory(history.id);
-                    },
                   );
                 },
               ),
@@ -233,52 +213,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           .read(sqliteDbProvider.notifier)
           .openDatabaseWithNameAndPath(dbName: dbName, dbPath: path);
     }
-  }
-
-  void _showActionSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      showDragHandle: true,
-      builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.add_circle_outline_rounded),
-                  title: const Text("New SQLite Database"),
-                  subtitle: const Text("Create a fresh local database"),
-                  onTap: () {
-                    Navigator.pop(context);
-                    showCreateDatabaseSheet(context);
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.folder_open_rounded),
-                  title: const Text("Open File (.db, .sqlite)"),
-                  subtitle: const Text("Browse device storage"),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _openExistingDb(context);
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.cloud_sync_rounded),
-                  title: const Text("Connect Remote Database"),
-                  subtitle: const Text("PostgreSQL, MySQL, MongoDB"),
-                  onTap: () {
-                    Navigator.pop(context);
-                    showConnectRemoteDatabaseSheet(context);
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
   }
 }
 
@@ -336,7 +270,6 @@ class _QuickActionButton extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-
             ],
           ),
         ),

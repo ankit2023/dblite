@@ -10,10 +10,18 @@ abstract final class AppTheme {
     required Brightness brightness,
   }) {
     final isDark = brightness == Brightness.dark;
-    final scaffoldBg = isDark ? AppColors.darkBackground : AppColors.lightBackground;
-    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final containerColor = isDark ? AppColors.darkSurfaceContainer : AppColors.lightSurfaceContainer;
-    final borderColor = isDark ? AppColors.darkBorder.withValues(alpha: 0.5) : AppColors.lightBorder;
+    final scaffoldBg = isDark
+        ? AppColors.darkBackground
+        : AppColors.lightBackground;
+    final surfaceColor = isDark
+        ? AppColors.darkSurface
+        : AppColors.lightSurface;
+    final containerColor = isDark
+        ? AppColors.darkSurfaceContainer
+        : AppColors.lightSurfaceContainer;
+    final borderColor = isDark
+        ? AppColors.darkBorder.withValues(alpha: 0.5)
+        : AppColors.lightBorder;
 
     final baseTextTheme = isDark
         ? ThemeData.dark().textTheme
@@ -46,7 +54,6 @@ abstract final class AppTheme {
         surfaceContainer: containerColor,
       ),
 
-
       appBarTheme: AppBarTheme(
         backgroundColor: scaffoldBg,
         foregroundColor: isDark ? AppColors.white : AppColors.black,
@@ -58,7 +65,9 @@ abstract final class AppTheme {
           statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
           statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
           systemNavigationBarColor: scaffoldBg,
-          systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          systemNavigationBarIconBrightness: isDark
+              ? Brightness.light
+              : Brightness.dark,
         ),
         titleTextStyle: GoogleFonts.outfit(
           fontSize: 18.sp,
@@ -159,12 +168,14 @@ abstract final class AppTheme {
       ),
 
       tabBarTheme: TabBarThemeData(
-
         labelColor: primaryColor,
         unselectedLabelColor: isDark ? AppColors.white60 : AppColors.black54,
         indicatorColor: primaryColor,
         indicatorSize: TabBarIndicatorSize.tab,
-        labelStyle: GoogleFonts.outfit(fontSize: 14.sp, fontWeight: FontWeight.w600),
+        labelStyle: GoogleFonts.outfit(
+          fontSize: 14.sp,
+          fontWeight: FontWeight.w600,
+        ),
         unselectedLabelStyle: GoogleFonts.outfit(
           fontSize: 14.sp,
           fontWeight: FontWeight.w500,

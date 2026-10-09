@@ -90,6 +90,33 @@ class DbHistoryService {
     return result.map(DbHistory.fromMap).toList();
   }
 
+  Future<DbHistory?> updateHistory({
+    required int id,
+    required String dbName,
+    required String dbPath,
+  }) async {
+    final db = await database;
+    await db.update(
+      'db_history',
+      {
+        'db_name': dbName,
+        'db_path': dbPath,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    final rows = await db.query(
+      'db_history',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isNotEmpty) {
+      return DbHistory.fromMap(rows.first);
+    }
+    return null;
+  }
+
   Future<void> deleteHistory(int id) async {
     final db = await database;
 
