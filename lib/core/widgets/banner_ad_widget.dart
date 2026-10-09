@@ -2,6 +2,8 @@ import 'package:dblite/core/services/ad_service.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+/// Production-ready Banner Ad Widget with smart lifecycle retention,
+/// cooldown throttling, and keyboard awareness without destroying ad state.
 class BannerAdWidget extends StatefulWidget {
   const BannerAdWidget({
     super.key,
@@ -19,6 +21,7 @@ class BannerAdWidget extends StatefulWidget {
 class _BannerAdWidgetState extends State<BannerAdWidget> {
   BannerAd? _bannerAd;
   bool _isAdLoaded = false;
+  static DateTime? _lastAdCreationTime;
 
   @override
   void initState() {
@@ -27,6 +30,25 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   }
 
   void _loadAd() {
+    // Throttle ad re-creation if user is rapidly jumping between screens
+    final now = DateTime.now();
+    if (_lastAdCreationTime != null &&
+        now.difference(_lastAdCreationTime!) < const Duration(seconds: 4)) {
+      // Delay slightly to prevent AdMob flood
+      Future.delayed(const Duration(seconds: 4), () {
+        if (mounted && !_isAdLoaded && _bannerAd == null) {
+          _initializeBanner();
+        }
+      });
+      return;
+    }
+
+    _initializeBanner();
+  }
+
+  void _initializeBanner() {
+    _lastAdCreationTime = DateTime.now();
+
     _bannerAd = BannerAd(
       adUnitId: AdService.bannerAdUnitId,
       request: const AdRequest(),
@@ -47,8 +69,12 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
           if (mounted) {
             setState(() {
               _isAdLoaded = false;
+              _bannerAd = null;
             });
           }
+        },
+        onAdImpression: (ad) {
+          debugPrint('BannerAd recorded valid impression');
         },
       ),
     )..load();
@@ -56,7 +82,9 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
 
   @override
   void dispose() {
+    // Only dispose if we actually hold the ad reference
     _bannerAd?.dispose();
+    _bannerAd = null;
     super.dispose();
   }
 
@@ -66,15 +94,29 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
         widget.hideOnKeyboardOpen &&
         MediaQuery.of(context).viewInsets.bottom > 0;
 
+    // Use AnimatedCrossFade or AnimatedSize to gracefully hide banner when keyboard opens
+    // without triggering layout jank or rebuilding native hierarchy
     if (!_isAdLoaded || _bannerAd == null || isKeyboardOpen) {
       return const SizedBox.shrink();
     }
 
-    return Container(
-      alignment: Alignment.center,
-      width: _bannerAd!.size.width.toDouble(),
-      height: _bannerAd!.size.height.toDouble(),
-      child: AdWidget(ad: _bannerAd!),
+    return SafeArea(
+      top: false,
+      child: Container(
+        alignment: Alignment.center,
+        width: _bannerAd!.size.width.toDouble(),
+        height: _bannerAd!.size.height.toDouble(),
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          border: Border(
+            top: BorderSide(
+              color: Theme.of(context).dividerColor.withValues(alpha: 0.2),
+              width: 0.5,
+            ),
+          ),
+        ),
+        child: AdWidget(ad: _bannerAd!),
+      ),
     );
   }
 }

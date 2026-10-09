@@ -289,7 +289,9 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
                 sqliteState.config!.path,
                 style: TextStyle(
                   fontSize: 11.sp,
-                  color: Colors.white70,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white70
+                      : Colors.black54,
                   fontWeight: FontWeight.normal,
                 ),
                 maxLines: 1,

@@ -4,32 +4,26 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 class AdService {
   AdService._();
 
-  /// Toggle or set custom debug mode. Set to false for production Ad Unit IDs.
-  static bool isDebug = false;
+  static bool isDebug = kDebugMode;
 
-  // Production Ad Unit IDs (Android)
   static const String _prodBannerAdUnitId =
       'ca-app-pub-6431086869827222/5345191945';
   static const String _prodInterstitialAdUnitId =
       'ca-app-pub-6431086869827222/7754014230';
 
-  // Test Ad Unit IDs (Android)
   static const String _testBannerAdUnitId =
       'ca-app-pub-3940256099942544/6300978111';
   static const String _testInterstitialAdUnitId =
       'ca-app-pub-3940256099942544/1033173712';
 
-  /// Returns the appropriate Banner Ad Unit ID.
   static String get bannerAdUnitId {
     return isDebug ? _testBannerAdUnitId : _prodBannerAdUnitId;
   }
 
-  /// Returns the appropriate Interstitial Ad Unit ID.
   static String get interstitialAdUnitId {
     return isDebug ? _testInterstitialAdUnitId : _prodInterstitialAdUnitId;
   }
 
-  /// Initializes the Google Mobile Ads SDK.
   static Future<InitializationStatus> initialize() async {
     return await MobileAds.instance.initialize();
   }
@@ -39,7 +33,6 @@ class AdService {
   static final List<VoidCallback> _onAdLoadedCallbacks = [];
   static bool _hasShownSessionInterstitialAd = false;
 
-  /// Preloads an Interstitial Ad into memory.
   static void loadInterstitialAd({VoidCallback? onAdLoaded}) {
     if (onAdLoaded != null) {
       _onAdLoadedCallbacks.add(onAdLoaded);
@@ -81,7 +74,6 @@ class AdService {
     }
   }
 
-  /// Shows the Interstitial Ad EXACTLY ONCE per app session when the app opens.
   static void showAppOpenInterstitialAdOncePerSession({
     VoidCallback? onAdDismissed,
   }) {
@@ -93,7 +85,6 @@ class AdService {
     showInterstitialAd(onAdDismissed: onAdDismissed);
   }
 
-  /// Shows the Interstitial Ad.
   static void showInterstitialAd({VoidCallback? onAdDismissed}) {
     if (_interstitialAd != null) {
       _showLoadedInterstitialAd(onAdDismissed: onAdDismissed);
@@ -117,7 +108,6 @@ class AdService {
         ad.dispose();
         _interstitialAd = null;
         onAdDismissed?.call();
-        // Preload next interstitial ad
         loadInterstitialAd();
       },
       onAdFailedToShowFullScreenContent: (ad, error) {

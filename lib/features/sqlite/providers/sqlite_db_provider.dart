@@ -21,12 +21,24 @@ class SqliteDbNotifier extends Notifier<SqliteDbState> {
     return const SqliteDbState();
   }
 
-  Future<void> _checkAndRequestPermission() async {
+  Future<void> _checkAndRequestPermission([String? path]) async {
+    if (path != null &&
+        (path.contains('/cache') ||
+            path.contains('/app_flutter') ||
+            path.contains('/imported_databases'))) {
+      return;
+    }
     final isGranted = await Permission.manageExternalStorage.isGranted;
     if (!isGranted) {
       final status = await Permission.manageExternalStorage.request();
       if (status != PermissionStatus.granted) {
-        throw Exception('Storage permission denied');
+        final storageGranted = await Permission.storage.isGranted;
+        if (!storageGranted) {
+          final storageStatus = await Permission.storage.request();
+          if (storageStatus != PermissionStatus.granted) {
+            throw Exception('Storage permission denied');
+          }
+        }
       }
     }
   }
@@ -73,7 +85,7 @@ class SqliteDbNotifier extends Notifier<SqliteDbState> {
       if (state.isDbLoading) return;
       state = state.copyWith(isDbLoading: true);
 
-      await _checkAndRequestPermission();
+      await _checkAndRequestPermission(dbPath);
 
       final exists = await File(dbPath).exists();
 

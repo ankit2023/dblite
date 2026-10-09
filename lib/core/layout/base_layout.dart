@@ -2,6 +2,8 @@ import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/core/layout/custom_bottom_navbar.dart';
 import 'package:dblite/core/widgets/banner_ad_widget.dart';
 import 'package:dblite/features/home/providers/db_history_provider.dart';
+import 'package:dblite/core/services/file_intent_service.dart';
+import 'package:dblite/features/sqlite/providers/sqlite_db_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -17,6 +19,12 @@ class BaseLayout extends ConsumerStatefulWidget {
 class _BaseLayoutState extends ConsumerState<BaseLayout> {
   @override
   Widget build(BuildContext context) {
+    ref.listen(sqliteDbProvider, (previous, next) {
+      if (next.openSqlEditor && !(previous?.openSqlEditor ?? false)) {
+        context.goToSqlite();
+      }
+    });
+
     return Scaffold(
       body: widget.child,
       bottomNavigationBar: Column(
@@ -44,6 +52,14 @@ class _BaseLayoutState extends ConsumerState<BaseLayout> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(dbHistoryProvider.notifier).getDbHistories();
+      FileIntentService.instance.initialize(
+        onFileReceived: (dbName, dbPath) {
+          ref.read(sqliteDbProvider.notifier).openDatabaseWithNameAndPath(
+                dbName: dbName,
+                dbPath: dbPath,
+              );
+        },
+      );
     });
   }
 
