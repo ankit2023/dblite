@@ -15,6 +15,10 @@ class SqliteDbState extends Equatable {
   final Map<String, List<String>> tableFields;
   final bool isQueryExecuting;
   final String? queryError;
+  final String? activeTable;
+  final int tableOffset;
+  final int tableLimit;
+  final int? activeTableRowCount;
 
   const SqliteDbState({
     this.config,
@@ -28,6 +32,10 @@ class SqliteDbState extends Equatable {
     this.tableFields = const {},
     this.isQueryExecuting = false,
     this.queryError,
+    this.activeTable,
+    this.tableOffset = 0,
+    this.tableLimit = 50,
+    this.activeTableRowCount,
   });
 
   SqliteDbState copyWith({
@@ -44,6 +52,12 @@ class SqliteDbState extends Equatable {
     String? queryError,
     bool clearQueryError = false,
     bool clearQueryResult = false,
+    String? activeTable,
+    bool clearActiveTable = false,
+    int? tableOffset,
+    int? tableLimit,
+    int? activeTableRowCount,
+    bool clearRowCount = false,
     int? historyId,
   }) {
     return SqliteDbState(
@@ -58,6 +72,10 @@ class SqliteDbState extends Equatable {
       tableFields: tableFields ?? this.tableFields,
       isQueryExecuting: isQueryExecuting ?? this.isQueryExecuting,
       queryError: clearQueryError ? null : (queryError ?? this.queryError),
+      activeTable: clearActiveTable ? null : (activeTable ?? this.activeTable),
+      tableOffset: tableOffset ?? this.tableOffset,
+      tableLimit: tableLimit ?? this.tableLimit,
+      activeTableRowCount: clearRowCount ? null : (activeTableRowCount ?? this.activeTableRowCount),
     );
   }
 
@@ -75,6 +93,10 @@ class SqliteDbState extends Equatable {
       tableFields,
       isQueryExecuting,
       queryError,
+      activeTable,
+      tableOffset,
+      tableLimit,
+      activeTableRowCount,
     ];
   }
 }

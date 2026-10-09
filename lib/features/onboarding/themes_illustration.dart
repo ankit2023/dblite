@@ -30,28 +30,37 @@ class _ThemesIllustration extends StatelessWidget {
 
         Positioned(
           bottom: 0,
-          child: Card(
-            elevation: 10,
-            shape: RoundedRectangleBorder(
+          child: Container(
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(24.r),
-            ),
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: colors.map((c) {
-                  return Container(
-                    margin: EdgeInsets.symmetric(horizontal: 4.w),
-                    width: 18.r,
-                    height: 18.r,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: c,
-                      border: Border.all(color: Colors.white, width: 1.5.r),
-                    ),
-                  );
-                }).toList(),
+              border: Border.all(
+                color: Theme.of(context).dividerColor.withValues(alpha: 0.5),
+                width: 1.r,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 12.r,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: colors.map((c) {
+                return Container(
+                  margin: EdgeInsets.symmetric(horizontal: 4.w),
+                  width: 18.r,
+                  height: 18.r,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: c,
+                    border: Border.all(color: Colors.white, width: 1.5.r),
+                  ),
+                );
+              }).toList(),
             ),
           ),
         ),
@@ -59,6 +68,7 @@ class _ThemesIllustration extends StatelessWidget {
     );
   }
 }
+
 
 class _ThemeCard extends StatelessWidget {
   const _ThemeCard({
@@ -102,7 +112,7 @@ class _ThemeCard extends StatelessWidget {
                 Gap(6.w),
                 Text(
                   title,
-                  style: TextStyle(
+                  style: GoogleFonts.outfit(
                     fontSize: 10.sp,
                     fontWeight: FontWeight.bold,
                     color: isDark ? AppColors.white : AppColors.black,

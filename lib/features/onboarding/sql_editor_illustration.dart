@@ -45,7 +45,7 @@ class _SqlEditorIllustration extends StatelessWidget {
                   Gap(12.w),
                   Text(
                     "query.sql",
-                    style: TextStyle(
+                    style: GoogleFonts.outfit(
                       fontSize: 11.sp,
                       color: isDark ? AppColors.white70 : AppColors.black87,
                       fontWeight: FontWeight.w500,
@@ -135,7 +135,7 @@ class _SqlEditorIllustration extends StatelessWidget {
                             Gap(4.w),
                             Text(
                               "users",
-                              style: TextStyle(
+                              style: GoogleFonts.outfit(
                                 fontSize: 10.sp,
                                 fontWeight: FontWeight.bold,
                                 color: primaryColor,
@@ -182,7 +182,7 @@ class _CodeWord extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: TextStyle(
+      style: GoogleFonts.outfit(
         fontSize: 12.sp,
         color: color,
         fontWeight: bold ? FontWeight.bold : FontWeight.w500,

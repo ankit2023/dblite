@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'package:dblite/features/home/providers/db_history_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -151,14 +152,14 @@ class _ConnectRemoteDatabaseSheetState
                       children: [
                         Text(
                           "Connect Remote Database",
-                          style: TextStyle(
+                          style: GoogleFonts.outfit(
                             fontSize: 18.sp,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
                           "Direct TCP Client (PostgreSQL, MySQL, MongoDB)",
-                          style: TextStyle(
+                          style: GoogleFonts.outfit(
                             fontSize: 12.sp,
                             color: isDark ? Colors.grey[400] : Colors.grey[600],
                           ),
@@ -173,7 +174,7 @@ class _ConnectRemoteDatabaseSheetState
               // Engine Selector Chips
               Text(
                 "Database Engine",
-                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
+                style: GoogleFonts.outfit(fontSize: 13.sp, fontWeight: FontWeight.w600),
               ),
               Gap(8.h),
               Wrap(
@@ -275,7 +276,7 @@ class _ConnectRemoteDatabaseSheetState
                   title: const Text("Use SSL / TLS Encryption"),
                   subtitle: Text(
                     "Recommended for Cloud databases (Supabase, Neon, AWS)",
-                    style: TextStyle(fontSize: 11.sp),
+                    style: GoogleFonts.outfit(fontSize: 11.sp),
                   ),
                   contentPadding: EdgeInsets.zero,
                 ),

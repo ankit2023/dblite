@@ -10,13 +10,17 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:toastification/toastification.dart';
 
+import 'package:google_fonts/google_fonts.dart';
+
 void main() async {
+
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
   await AdService.initialize();
+  AdService.loadAppOpenAd();
   AdService.loadInterstitialAd();
   final pref = await SharedPreferences.getInstance();
   runApp(
@@ -66,9 +70,16 @@ class _MyAppState extends ConsumerState<MyApp> {
             ),
             themeMode: appThemeState.themeMode,
             routerConfig: router.router,
+            builder: (context, routerChild) {
+              return DefaultTextStyle(
+                style: GoogleFonts.outfit(),
+                child: routerChild ?? const SizedBox.shrink(),
+              );
+            },
           );
         },
       ),
     );
   }
 }
+

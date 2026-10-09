@@ -1,6 +1,8 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 
 class CustomBottomNavbar extends StatelessWidget {
   const CustomBottomNavbar({
@@ -88,7 +90,7 @@ class CustomBottomNavbar extends StatelessWidget {
                           SizedBox(width: 8.w),
                           Text(
                             item.label,
-                            style: TextStyle(
+                            style: GoogleFonts.outfit(
                               fontSize: 13.sp,
                               fontWeight:
                                   isSelected ? FontWeight.w700 : FontWeight.w500,
@@ -97,6 +99,7 @@ class CustomBottomNavbar extends StatelessWidget {
                                   : (isDark ? Colors.grey[400] : Colors.grey[600]),
                             ),
                           ),
+
                         ],
                       ),
                     ),

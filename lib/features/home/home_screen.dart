@@ -1,8 +1,7 @@
 import 'package:dblite/config/routes/app_routes.dart';
-import 'package:dblite/core/layout/theme_config_button.dart';
-import 'package:dblite/core/utils/app_images.dart';
 import 'package:dblite/core/utils/my_toast.dart';
 import 'package:dblite/core/widgets/custom_explorer/custom_explorer.dart';
+
 import 'package:dblite/features/home/providers/db_history_provider.dart';
 import 'package:dblite/features/home/widgets/connect_remote_database_sheet.dart';
 import 'package:dblite/features/home/widgets/create_database_bottom_sheet.dart';
@@ -12,7 +11,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:path/path.dart' as p;
+
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -49,81 +50,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
 
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 16.w,
-        title: Row(
-          children: [
-            Container(
-              padding: EdgeInsets.all(6.r),
-              decoration: BoxDecoration(
-                color: theme.primaryColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10.r),
-                border: Border.all(
-                  color: theme.primaryColor.withValues(alpha: 0.25),
-                  width: 1.r,
-                ),
-              ),
-              child: Image.asset(AppImages.dbliteIcon, width: 24.r, height: 24.r),
-            ),
-            Gap(10.w),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      "DB Lite Studio",
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    Gap(6.w),
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
-                      decoration: BoxDecoration(
-                        color: theme.primaryColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(6.r),
-                      ),
-                      child: Text(
-                        "v2.0",
-                        style: TextStyle(
-                          fontSize: 9.sp,
-                          fontWeight: FontWeight.w700,
-                          color: theme.primaryColor,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                Text(
-                  "SQLite • Postgres • MySQL • Mongo",
-                  style: TextStyle(
-                    fontSize: 10.sp,
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        actions: [
-          ThemeConfigButton(),
-          Gap(8.w),
-        ],
-      ),
-
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showActionSheet(context),
         backgroundColor: theme.primaryColor,
         foregroundColor: Colors.white,
         elevation: 4,
         icon: const Icon(Icons.add_rounded),
-        label: const Text(
+        label: Text(
           "New DB",
-          style: TextStyle(fontWeight: FontWeight.w700),
+          style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
         ),
       ),
 
@@ -132,9 +67,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ref.read(dbHistoryProvider.notifier).getDbHistories();
         },
         child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
           slivers: [
             // Quick Studio Actions Row
             SliverToBoxAdapter(
@@ -182,7 +114,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   children: [
                     Text(
                       "Recent Databases (${dbHistories.length})",
-                      style: TextStyle(
+                      style: GoogleFonts.outfit(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.2,
@@ -191,7 +123,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     if (dbHistories.isNotEmpty)
                       Text(
                         "Tap to open",
-                        style: TextStyle(
+                        style: GoogleFonts.outfit(
                           fontSize: 11.sp,
                           color: isDark ? Colors.grey[400] : Colors.grey[600],
                         ),
@@ -231,7 +163,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         Gap(16.h),
                         Text(
                           "No Databases Yet",
-                          style: TextStyle(
+                          style: GoogleFonts.outfit(
                             fontSize: 18.sp,
                             fontWeight: FontWeight.w700,
                           ),
@@ -240,12 +172,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         Text(
                           "Create a new SQLite database, open a file from storage, or connect to Postgres, MySQL, and Mongo.",
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: GoogleFonts.outfit(
                             fontSize: 13.sp,
                             color: isDark ? Colors.grey[400] : Colors.grey[600],
                             height: 1.4,
                           ),
                         ),
+
                         Gap(20.h),
                         FilledButton.icon(
                           onPressed: () => _openExistingDb(context),
@@ -396,13 +329,14 @@ class _QuickActionButton extends StatelessWidget {
               Gap(6.h),
               Text(
                 label,
-                style: TextStyle(
+                style: GoogleFonts.outfit(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w600,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
+
             ],
           ),
         ),

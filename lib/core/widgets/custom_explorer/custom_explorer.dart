@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart' as path_provider;
 import 'package:permission_handler/permission_handler.dart';
 import 'package:dblite/core/utils/my_toast.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 part 'file_item.dart';
 part 'custom_explorer_bottom_bar.dart';
@@ -138,7 +139,7 @@ class _CustomExplorerState extends State<_CustomExplorer> {
                             ),
                             child: Text(
                               crumb['name']!,
-                              style: TextStyle(
+                              style: GoogleFonts.outfit(
                                 fontSize: 13.sp,
                                 fontWeight: isLast
                                     ? FontWeight.bold

@@ -51,13 +51,13 @@ class _CustomExplorerBody extends StatelessWidget {
               Gap(16.h),
               Text(
                 "Storage Permission Required",
-                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+                style: GoogleFonts.outfit(fontSize: 18.sp, fontWeight: FontWeight.bold),
               ),
               Gap(8.h),
               Text(
                 "This app requires storage permissions to navigate and select files/folders from your external storage.",
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: GoogleFonts.outfit(
                   fontSize: 13.sp,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -95,13 +95,13 @@ class _CustomExplorerBody extends StatelessWidget {
               Gap(16.h),
               Text(
                 "Access Error",
-                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+                style: GoogleFonts.outfit(fontSize: 18.sp, fontWeight: FontWeight.bold),
               ),
               Gap(8.h),
               Text(
                 errorMessage!,
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: GoogleFonts.outfit(
                   fontSize: 13.sp,
                   color: Theme.of(context).colorScheme.error,
                 ),
@@ -137,7 +137,7 @@ class _CustomExplorerBody extends StatelessWidget {
             Gap(16.h),
             Text(
               "This folder is empty",
-              style: TextStyle(
+              style: GoogleFonts.outfit(
                 fontSize: 16.sp,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -192,7 +192,7 @@ class _CustomExplorerBody extends StatelessWidget {
                       children: [
                         Text(
                           item.name,
-                          style: TextStyle(
+                          style: GoogleFonts.outfit(
                             fontSize: 14.sp,
                             fontWeight: FontWeight.w600,
                           ),
@@ -204,7 +204,7 @@ class _CustomExplorerBody extends StatelessWidget {
                           item.isDirectory
                               ? "Folder • ${_formatDate(item.stat?.modified)}"
                               : "${_formatSize(item.stat?.size ?? 0)} • ${_formatDate(item.stat?.modified)}",
-                          style: TextStyle(
+                          style: GoogleFonts.outfit(
                             fontSize: 11.sp,
                             color: Theme.of(
                               context,

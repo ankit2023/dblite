@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class CustomMenuItemTile extends StatelessWidget {
   const CustomMenuItemTile({
@@ -26,12 +27,12 @@ class CustomMenuItemTile extends StatelessWidget {
           children: [
             Text(
               title,
-              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
+              style: GoogleFonts.outfit(fontSize: 14.sp, fontWeight: FontWeight.w600),
             ),
             Gap(2.h),
             Text(
               subtitle,
-              style: TextStyle(
+              style: GoogleFonts.outfit(
                 fontSize: 11.sp,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),

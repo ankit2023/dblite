@@ -1,4 +1,3 @@
-import 'package:dblite/core/layout/theme_config_button.dart';
 import 'package:dblite/features/docs/data/sql_reference_catalog.dart';
 import 'package:dblite/features/docs/models/sql_category.dart';
 import 'package:dblite/features/docs/widgets/sql_command_categories_section.dart';
@@ -6,6 +5,7 @@ import 'package:dblite/features/docs/widgets/sql_command_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class DocsScreen extends StatefulWidget {
   const DocsScreen({super.key});
@@ -27,10 +27,8 @@ class _DocsScreenState extends State<DocsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
     var docs = SqlReferenceCatalog.all;
+
     if (_selectedCategory != null) {
       docs = docs.where((cmd) => cmd.category == _selectedCategory).toList();
     }
@@ -45,49 +43,6 @@ class _DocsScreenState extends State<DocsScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 16.w,
-        title: Row(
-          children: [
-            Container(
-              padding: EdgeInsets.all(6.r),
-              decoration: BoxDecoration(
-                color: theme.primaryColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10.r),
-              ),
-              child: Icon(
-                Icons.menu_book_rounded,
-                size: 20.sp,
-                color: theme.primaryColor,
-              ),
-            ),
-            Gap(10.w),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "SQL Documentation",
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  "Interactive syntax, examples & PRAGMAs",
-                  style: TextStyle(
-                    fontSize: 10.sp,
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        actions: [
-          ThemeConfigButton(),
-          Gap(8.w),
-        ],
-      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -99,7 +54,7 @@ class _DocsScreenState extends State<DocsScreen> {
               onChanged: (val) => setState(() => _searchQuery = val.trim()),
               decoration: InputDecoration(
                 hintText: "Search commands, syntax, or keywords...",
-                hintStyle: TextStyle(fontSize: 13.sp),
+                hintStyle: GoogleFonts.outfit(fontSize: 13.sp),
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
@@ -143,7 +98,7 @@ class _DocsScreenState extends State<DocsScreen> {
                         Gap(12.h),
                         Text(
                           "No commands found",
-                          style: TextStyle(
+                          style: GoogleFonts.outfit(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w600,
                             color: Colors.grey,

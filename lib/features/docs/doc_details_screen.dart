@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 
 class DocDetailsScreen extends StatefulWidget {
   final SqlCommands doc;
@@ -56,7 +58,7 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
                 Expanded(
                   child: Text(
                     "Description",
-                    style: TextStyle(
+                    style: GoogleFonts.outfit(
                       fontSize: 18.sp,
                       fontWeight: FontWeight.bold,
                     ),
@@ -73,7 +75,7 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
                   ),
                   child: Text(
                     widget.doc.category.label,
-                    style: TextStyle(
+                    style: GoogleFonts.outfit(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.bold,
                       color: widget.doc.category.badgeTextColor,
@@ -85,7 +87,7 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
             Gap(8.h),
             Text(
               widget.doc.description,
-              style: TextStyle(
+              style: GoogleFonts.outfit(
                 fontSize: 15.sp,
                 height: 1.5,
                 color: isDark ? Colors.grey[300] : Colors.grey[800],
@@ -95,7 +97,7 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
 
             Text(
               "Syntax",
-              style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+              style: GoogleFonts.outfit(fontSize: 18.sp, fontWeight: FontWeight.bold),
             ),
             Gap(4.h),
             CodeBlock(
@@ -107,7 +109,7 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
             if (widget.doc.examples.isNotEmpty) ...[
               Text(
                 "Examples",
-                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+                style: GoogleFonts.outfit(fontSize: 18.sp, fontWeight: FontWeight.bold),
               ),
               Gap(8.h),
               ...widget.doc.examples.map((example) {
@@ -118,7 +120,7 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
                     children: [
                       Text(
                         example.title,
-                        style: TextStyle(
+                        style: GoogleFonts.outfit(
                           fontSize: 14.sp,
                           fontWeight: FontWeight.bold,
                           color: isDark ? Colors.grey[300] : Colors.grey[700],
@@ -162,7 +164,7 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
                         children: [
                           Text(
                             "Pro-Tip",
-                            style: TextStyle(
+                            style: GoogleFonts.outfit(
                               fontSize: 13.sp,
                               fontWeight: FontWeight.w700,
                               color: const Color(0xFFF59E0B),
@@ -171,7 +173,7 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
                           Gap(3.h),
                           Text(
                             widget.doc.tip!,
-                            style: TextStyle(
+                            style: GoogleFonts.outfit(
                               fontSize: 13.sp,
                               color: isDark ? Colors.grey[300] : Colors.grey[800],
                               height: 1.4,
@@ -184,6 +186,7 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
                 ),
               ),
             ],
+
 
             if (widget.doc.tags.isNotEmpty) ...[
               Gap(20.h),
@@ -201,7 +204,7 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
                     ),
                     child: Text(
                       "#$tag",
-                      style: TextStyle(
+                      style: GoogleFonts.outfit(
                         fontSize: 11.sp,
                         color: isDark ? Colors.grey[400] : Colors.grey[600],
                         fontWeight: FontWeight.w600,
@@ -259,7 +262,7 @@ class CodeBlock extends StatelessWidget {
               children: [
                 Text(
                   "SQL",
-                  style: TextStyle(
+                  style: GoogleFonts.outfit(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.bold,
                     color: isDark ? Colors.grey[400] : Colors.grey[700],
@@ -280,7 +283,7 @@ class CodeBlock extends StatelessWidget {
                         Gap(4.w),
                         Text(
                           "Copy",
-                          style: TextStyle(
+                          style: GoogleFonts.outfit(
                             fontSize: 12.sp,
                             color: isDark ? Colors.grey[400] : Colors.grey[700],
                           ),
@@ -298,7 +301,6 @@ class CodeBlock extends StatelessWidget {
               width: double.infinity,
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
                 child: Text(
                   code,
                   style: TextStyle(

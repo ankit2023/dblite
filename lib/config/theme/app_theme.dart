@@ -1,6 +1,8 @@
 import 'package:dblite/config/theme/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 abstract final class AppTheme {
   static ThemeData getTheme({
@@ -13,6 +15,13 @@ abstract final class AppTheme {
     final containerColor = isDark ? AppColors.darkSurfaceContainer : AppColors.lightSurfaceContainer;
     final borderColor = isDark ? AppColors.darkBorder.withValues(alpha: 0.5) : AppColors.lightBorder;
 
+    final baseTextTheme = isDark
+        ? ThemeData.dark().textTheme
+        : ThemeData.light().textTheme;
+    final outfitTextTheme = GoogleFonts.outfitTextTheme(baseTextTheme);
+
+    final outfitFamily = GoogleFonts.outfit().fontFamily;
+
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -20,6 +29,14 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: scaffoldBg,
       cardColor: surfaceColor,
       dividerColor: borderColor,
+      fontFamily: outfitFamily,
+      fontFamilyFallback: outfitFamily != null ? [outfitFamily] : null,
+      textTheme: outfitTextTheme,
+      primaryTextTheme: outfitTextTheme,
+      typography: Typography.material2021(
+        black: GoogleFonts.outfitTextTheme(ThemeData.light().textTheme),
+        white: GoogleFonts.outfitTextTheme(ThemeData.dark().textTheme),
+      ),
 
       colorScheme: ColorScheme.fromSeed(
         seedColor: primaryColor,
@@ -29,13 +46,21 @@ abstract final class AppTheme {
         surfaceContainer: containerColor,
       ),
 
+
       appBarTheme: AppBarTheme(
         backgroundColor: scaffoldBg,
         foregroundColor: isDark ? AppColors.white : AppColors.black,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: TextStyle(
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+          systemNavigationBarColor: scaffoldBg,
+          systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        ),
+        titleTextStyle: GoogleFonts.outfit(
           fontSize: 18.sp,
           fontWeight: FontWeight.w700,
           color: isDark ? AppColors.white : AppColors.black,
@@ -60,7 +85,7 @@ abstract final class AppTheme {
           ),
           backgroundColor: primaryColor,
           foregroundColor: AppColors.white,
-          textStyle: TextStyle(
+          textStyle: GoogleFonts.outfit(
             fontSize: 14.sp,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.2,
@@ -74,7 +99,7 @@ abstract final class AppTheme {
             borderRadius: BorderRadius.circular(12.r),
           ),
           side: BorderSide(color: borderColor),
-          textStyle: TextStyle(
+          textStyle: GoogleFonts.outfit(
             fontSize: 14.sp,
             fontWeight: FontWeight.w600,
           ),
@@ -105,14 +130,13 @@ abstract final class AppTheme {
         disabledColor: AppColors.grey,
         secondarySelectedColor: primaryColor,
         padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-        labelStyle: TextStyle(
+        labelStyle: GoogleFonts.outfit(
           color: isDark ? AppColors.white70 : AppColors.black87,
           fontSize: 13.sp,
           fontWeight: FontWeight.w500,
         ),
-        secondaryLabelStyle: TextStyle(
+        secondaryLabelStyle: GoogleFonts.outfit(
           color: AppColors.white,
-          fontSize: 13.sp,
           fontWeight: FontWeight.w600,
         ),
         brightness: brightness,
@@ -122,13 +146,26 @@ abstract final class AppTheme {
         ),
       ),
 
+      dialogTheme: DialogThemeData(
+        titleTextStyle: GoogleFonts.outfit(
+          fontSize: 18.sp,
+          fontWeight: FontWeight.bold,
+          color: isDark ? AppColors.white : AppColors.black,
+        ),
+        contentTextStyle: GoogleFonts.outfit(
+          fontSize: 14.sp,
+          color: isDark ? AppColors.white70 : AppColors.black87,
+        ),
+      ),
+
       tabBarTheme: TabBarThemeData(
+
         labelColor: primaryColor,
         unselectedLabelColor: isDark ? AppColors.white60 : AppColors.black54,
         indicatorColor: primaryColor,
         indicatorSize: TabBarIndicatorSize.tab,
-        labelStyle: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
-        unselectedLabelStyle: TextStyle(
+        labelStyle: GoogleFonts.outfit(fontSize: 14.sp, fontWeight: FontWeight.w600),
+        unselectedLabelStyle: GoogleFonts.outfit(
           fontSize: 14.sp,
           fontWeight: FontWeight.w500,
         ),

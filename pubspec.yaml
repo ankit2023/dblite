@@ -26,6 +26,8 @@ dependencies:
   postgres: ^3.5.20
   mysql_client: ^0.0.27
   mongo_dart: ^0.10.9
+  google_fonts: ^8.2.1
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

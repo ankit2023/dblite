@@ -2,6 +2,8 @@ import 'package:dblite/features/home/models/db_history.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 
 class DbHistoryCard extends StatelessWidget {
   const DbHistoryCard({
@@ -78,7 +80,7 @@ class DbHistoryCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               dbHistory.dbName,
-                              style: TextStyle(
+                              style: GoogleFonts.outfit(
                                 fontSize: 15.sp,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.2,
@@ -99,7 +101,7 @@ class DbHistoryCard extends StatelessWidget {
                             ),
                             child: Text(
                               "SQLite",
-                              style: TextStyle(
+                              style: GoogleFonts.outfit(
                                 fontSize: 10.sp,
                                 fontWeight: FontWeight.w700,
                                 color: const Color(0xFF0284C7),
@@ -120,7 +122,7 @@ class DbHistoryCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               dbHistory.dbPath,
-                              style: TextStyle(
+                              style: GoogleFonts.outfit(
                                 fontSize: 12.sp,
                                 color: isDark ? Colors.grey[400] : Colors.grey[600],
                               ),
@@ -130,6 +132,7 @@ class DbHistoryCard extends StatelessWidget {
                           ),
                         ],
                       ),
+
                     ],
                   ),
                 ),
@@ -156,7 +159,7 @@ class DbHistoryCard extends StatelessWidget {
                           Gap(8.w),
                           Text(
                             "Remove",
-                            style: TextStyle(
+                            style: GoogleFonts.outfit(
                               fontSize: 13.sp,
                               color: Colors.redAccent,
                             ),

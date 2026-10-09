@@ -4,6 +4,7 @@ import 'package:dblite/features/docs/models/sql_reference_doc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class SqlCommandTile extends StatelessWidget {
   const SqlCommandTile({super.key, required this.command});
@@ -48,7 +49,7 @@ class SqlCommandTile extends StatelessWidget {
                     Expanded(
                       child: Text(
                         command.name,
-                        style: TextStyle(
+                        style: GoogleFonts.outfit(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.2,
@@ -66,7 +67,7 @@ class SqlCommandTile extends StatelessWidget {
                       ),
                       child: Text(
                         command.category.label,
-                        style: TextStyle(
+                        style: GoogleFonts.outfit(
                           fontSize: 11.sp,
                           fontWeight: FontWeight.w700,
                           color: command.category.badgeTextColor,
@@ -80,7 +81,7 @@ class SqlCommandTile extends StatelessWidget {
                   command.description,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: GoogleFonts.outfit(
                     fontSize: 13.sp,
                     color: isDark ? Colors.grey[400] : Colors.grey[600],
                     height: 1.4,
@@ -101,7 +102,7 @@ class SqlCommandTile extends StatelessWidget {
                           Gap(4.w),
                           Text(
                             "${command.examples.length} example${command.examples.length > 1 ? 's' : ''}",
-                            style: TextStyle(
+                            style: GoogleFonts.outfit(
                               fontSize: 11.sp,
                               color: isDark ? Colors.grey[400] : Colors.grey[600],
                               fontWeight: FontWeight.w500,
@@ -115,7 +116,7 @@ class SqlCommandTile extends StatelessWidget {
                       children: [
                         Text(
                           "Explore",
-                          style: TextStyle(
+                          style: GoogleFonts.outfit(
                             fontSize: 12.sp,
                             fontWeight: FontWeight.w700,
                             color: theme.primaryColor,
@@ -138,3 +139,4 @@ class SqlCommandTile extends StatelessWidget {
     );
   }
 }
+
