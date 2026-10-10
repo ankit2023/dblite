@@ -44,9 +44,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       } else if (next.error != null && previous?.error != next.error) {
         MyToast.error(next.error!);
       }
-      if (next.openSqlEditor) {
-        context.goToSqlite();
-      }
     });
 
     return Scaffold(

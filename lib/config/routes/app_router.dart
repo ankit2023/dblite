@@ -21,7 +21,6 @@ final class AppRouter {
   AppRouter(this.ref) {
     _router = GoRouter(
       routes: _routes,
-      debugLogDiagnostics: true,
       redirect: (context, state) {
         final pref = ref.read(sharedPreferenceProvider);
         final completed = pref.isOnboardingCompleted();
@@ -93,12 +92,11 @@ final class AppRouter {
               collectionName: (map['collectionName'] as String?) ?? 'documents',
               initialDocument: map['initialDocument'] as Map<String, dynamic>?,
               isEdit: (map['isEdit'] as bool?) ?? false,
-              onSave: map['onSave'] as Future<bool> Function(Map<String, dynamic>)?,
+              onSave:
+                  map['onSave'] as Future<bool> Function(Map<String, dynamic>)?,
             );
           }
-          return const MongoDocumentEditorScreen(
-            collectionName: 'documents',
-          );
+          return const MongoDocumentEditorScreen(collectionName: 'documents');
         },
       ),
       GoRoute(

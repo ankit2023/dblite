@@ -24,11 +24,15 @@ class SqliteDbNotifier extends Notifier<SqliteDbState> {
   }
 
   Future<void> _checkAndRequestPermission([String? path]) async {
-    if (path != null &&
-        (path.contains('/cache') ||
-            path.contains('/app_flutter') ||
-            path.contains('/imported_databases'))) {
-      return;
+    if (path != null) {
+      final pLower = path.toLowerCase();
+      if (pLower.contains('/cache') ||
+          pLower.contains('/files') ||
+          pLower.contains('/app_flutter') ||
+          pLower.contains('/imported_databases') ||
+          pLower.contains('me.ankit.dblite')) {
+        return;
+      }
     }
     final isGranted = await Permission.manageExternalStorage.isGranted;
     if (!isGranted) {
@@ -38,6 +42,13 @@ class SqliteDbNotifier extends Notifier<SqliteDbState> {
         if (!storageGranted) {
           final storageStatus = await Permission.storage.request();
           if (storageStatus != PermissionStatus.granted) {
+            // If the file actually exists and can be read, continue without throwing
+            if (path != null && await File(path).exists()) {
+              try {
+                final testSync = await File(path).readAsBytes();
+                if (testSync.isNotEmpty) return;
+              } catch (_) {}
+            }
             throw Exception('Storage permission denied');
           }
         }
@@ -84,6 +95,12 @@ class SqliteDbNotifier extends Notifier<SqliteDbState> {
     try {
       if (state.isDbLoading) return;
       state = state.copyWith(isDbLoading: true);
+
+      if (state.config != null) {
+        try {
+          await state.config?.database.close();
+        } catch (_) {}
+      }
 
       await _checkAndRequestPermission(dbPath);
 

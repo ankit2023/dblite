@@ -1,9 +1,7 @@
-import 'package:dblite/core/services/ad_service.dart';
+import 'package:dblite/core/services/banner_ad_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
-/// Production-ready Banner Ad Widget with smart lifecycle retention,
-/// cooldown throttling, and keyboard awareness without destroying ad state.
 class BannerAdWidget extends StatefulWidget {
   const BannerAdWidget({
     super.key,
@@ -19,93 +17,53 @@ class BannerAdWidget extends StatefulWidget {
 }
 
 class _BannerAdWidgetState extends State<BannerAdWidget> {
-  BannerAd? _bannerAd;
-  bool _isAdLoaded = false;
-  static DateTime? _lastAdCreationTime;
+  BannerSlot? _slot;
 
   @override
   void initState() {
     super.initState();
-    _loadAd();
+    _acquireSlot();
   }
 
-  void _loadAd() {
-    // Throttle ad re-creation if user is rapidly jumping between screens
-    final now = DateTime.now();
-    if (_lastAdCreationTime != null &&
-        now.difference(_lastAdCreationTime!) < const Duration(seconds: 4)) {
-      // Delay slightly to prevent AdMob flood
-      Future.delayed(const Duration(seconds: 4), () {
-        if (mounted && !_isAdLoaded && _bannerAd == null) {
-          _initializeBanner();
-        }
-      });
-      return;
+  void _acquireSlot() {
+    _slot = BannerAdManager.instance.acquireSlot();
+    if (_slot != null) {
+      BannerAdManager.instance.addListener(_slot!.id, _onSlotUpdated);
     }
-
-    _initializeBanner();
   }
 
-  void _initializeBanner() {
-    _lastAdCreationTime = DateTime.now();
-
-    _bannerAd = BannerAd(
-      adUnitId: AdService.bannerAdUnitId,
-      request: const AdRequest(),
-      size: widget.adSize,
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          if (!mounted) {
-            ad.dispose();
-            return;
-          }
-          setState(() {
-            _isAdLoaded = true;
-          });
-        },
-        onAdFailedToLoad: (ad, err) {
-          debugPrint('BannerAd failed to load: $err');
-          ad.dispose();
-          if (mounted) {
-            setState(() {
-              _isAdLoaded = false;
-              _bannerAd = null;
-            });
-          }
-        },
-        onAdImpression: (ad) {
-          debugPrint('BannerAd recorded valid impression');
-        },
-      ),
-    )..load();
+  void _onSlotUpdated() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
   void dispose() {
-    // Only dispose if we actually hold the ad reference
-    _bannerAd?.dispose();
-    _bannerAd = null;
+    if (_slot != null) {
+      BannerAdManager.instance.removeListener(_slot!.id, _onSlotUpdated);
+      BannerAdManager.instance.releaseSlot(_slot!.id);
+      _slot = null;
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isKeyboardOpen =
-        widget.hideOnKeyboardOpen &&
+    final isKeyboardOpen = widget.hideOnKeyboardOpen &&
         MediaQuery.of(context).viewInsets.bottom > 0;
 
-    // Use AnimatedCrossFade or AnimatedSize to gracefully hide banner when keyboard opens
-    // without triggering layout jank or rebuilding native hierarchy
-    if (!_isAdLoaded || _bannerAd == null || isKeyboardOpen) {
+    if (isKeyboardOpen || _slot == null || !_slot!.isLoaded || _slot!.ad == null) {
       return const SizedBox.shrink();
     }
 
+    final ad = _slot!.ad!;
     return SafeArea(
       top: false,
       child: Container(
         alignment: Alignment.center,
-        width: _bannerAd!.size.width.toDouble(),
-        height: _bannerAd!.size.height.toDouble(),
+        width: ad.size.width.toDouble(),
+        height: ad.size.height.toDouble(),
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
           border: Border(
@@ -115,7 +73,7 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
             ),
           ),
         ),
-        child: AdWidget(ad: _bannerAd!),
+        child: AdWidget(ad: ad),
       ),
     );
   }

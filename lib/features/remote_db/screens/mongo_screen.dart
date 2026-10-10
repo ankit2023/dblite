@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:dblite/config/theme/app_colors.dart';
 import 'package:dblite/core/database/database_engine.dart';
+import 'package:dblite/core/services/ad_service.dart';
 import 'package:dblite/core/utils/my_toast.dart';
 import 'package:dblite/core/widgets/banner_ad_widget.dart';
 import 'package:dblite/features/remote_db/models/remote_db_state.dart';
@@ -45,6 +46,7 @@ class _MongoScreenState extends ConsumerState<MongoScreen>
   @override
   void initState() {
     super.initState();
+    AdService.trackEditorOpen();
     _tabController = TabController(length: 3, vsync: this);
     _remoteDbNotifier = ref.read(remoteDbProvider.notifier);
     _queryEditorController.text = '{\n  "ping": 1\n}';

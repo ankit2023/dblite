@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/config/theme/app_colors.dart';
 import 'package:dblite/core/database/database_engine.dart';
+import 'package:dblite/core/services/ad_service.dart';
 import 'package:dblite/core/utils/my_toast.dart';
 import 'package:dblite/core/widgets/banner_ad_widget.dart';
 import 'package:dblite/features/remote_db/models/remote_db_state.dart';
@@ -47,6 +48,7 @@ class _RemoteSqlScreenState extends ConsumerState<RemoteSqlScreen> {
   @override
   void initState() {
     super.initState();
+    AdService.trackEditorOpen();
     _remoteDbNotifier = ref.read(remoteDbProvider.notifier);
   }
 

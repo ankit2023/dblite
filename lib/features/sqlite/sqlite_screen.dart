@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/config/theme/app_colors.dart';
+import 'package:dblite/core/services/ad_service.dart';
 import 'package:dblite/core/utils/my_toast.dart';
 import 'package:dblite/core/widgets/banner_ad_widget.dart';
 import 'package:dblite/features/sqlite/models/sqlite_db_state.dart';
@@ -44,6 +45,7 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
   @override
   void initState() {
     super.initState();
+    AdService.trackEditorOpen();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final state = ref.read(sqliteDbProvider);
       if (state.config != null) {

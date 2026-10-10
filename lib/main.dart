@@ -37,8 +37,6 @@ void main() async {
     DeviceOrientation.portraitDown,
   ]);
   await AdService.initialize();
-  AdService.loadAppOpenAd();
-  AdService.loadInterstitialAd();
   final pref = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(
@@ -60,7 +58,7 @@ class _MyAppState extends ConsumerState<MyApp> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      AdService.showAppOpenInterstitialAdOncePerSession();
+      AdService.showAppOpenAdOnColdStart();
     });
   }
 

@@ -5,7 +5,6 @@ import 'package:dblite/core/utils/app_images.dart';
 import 'package:dblite/core/utils/my_toast.dart';
 import 'package:dblite/core/widgets/banner_ad_widget.dart';
 import 'package:dblite/features/home/providers/db_history_provider.dart';
-import 'package:dblite/core/services/file_intent_service.dart';
 import 'package:dblite/features/sqlite/providers/sqlite_db_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,13 +33,6 @@ class _BaseLayoutState extends ConsumerState<BaseLayout> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(dbHistoryProvider.notifier).getDbHistories();
-      FileIntentService.instance.initialize(
-        onFileReceived: (dbName, dbPath) {
-          ref
-              .read(sqliteDbProvider.notifier)
-              .openDatabaseWithNameAndPath(dbName: dbName, dbPath: dbPath);
-        },
-      );
     });
   }
 

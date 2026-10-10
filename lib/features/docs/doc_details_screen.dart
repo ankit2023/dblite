@@ -14,10 +14,6 @@ import 'package:google_fonts/google_fonts.dart';
 class DocDetailsScreen extends StatefulWidget {
   final SqlCommands doc;
 
-  /// Adjust this variable to change how many screen opens trigger a full-screen ad (e.g. 10).
-  static int docDetailsAdFrequency = 10;
-  static int _openCount = 0;
-
   const DocDetailsScreen({super.key, required this.doc});
 
   @override
@@ -28,12 +24,7 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    DocDetailsScreen._openCount++;
-    if (DocDetailsScreen._openCount % DocDetailsScreen.docDetailsAdFrequency == 0) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        AdService.showInterstitialAd();
-      });
-    }
+    AdService.trackDocDetailsOpen();
   }
 
   @override
