@@ -480,6 +480,7 @@ class _RemoteSqlScreenState extends ConsumerState<RemoteSqlScreen> {
                       children: [
                         // Visual Control Toolbar (Actions & Advanced Filter) (Toggleable)
                         if (_isHeaderVisible &&
+                            state.tablesOrCollections.isNotEmpty &&
                             state.activeTableOrCollection != null)
                           _buildVisualToolbar(state),
 
@@ -514,6 +515,12 @@ class _RemoteSqlScreenState extends ConsumerState<RemoteSqlScreen> {
         ),
         child: Row(
           children: [
+            IconButton(
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              tooltip: "Refresh Tables",
+              onPressed: () =>
+                  ref.read(remoteDbProvider.notifier).refreshTables(),
+            ),
             Icon(
               Icons.info_outline_rounded,
               size: 16.sp,
@@ -528,18 +535,6 @@ class _RemoteSqlScreenState extends ConsumerState<RemoteSqlScreen> {
                   color: Colors.grey[600],
                 ),
               ),
-            ),
-            TextButton.icon(
-              onPressed: () {
-                RemoteSqlTerminalSheet.show(
-                  context,
-                  initialQuery:
-                      "CREATE TABLE users (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(255) NOT NULL,\n  email VARCHAR(255) UNIQUE,\n  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP\n);",
-                );
-              },
-              icon: const Icon(Icons.add_rounded, size: 16),
-              label: const Text("Create Table"),
-              style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
             ),
           ],
         ),
@@ -557,80 +552,104 @@ class _RemoteSqlScreenState extends ConsumerState<RemoteSqlScreen> {
           ),
         ),
       ),
-      child: ListView.separated(
-        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-        scrollDirection: Axis.horizontal,
-        itemCount: state.tablesOrCollections.length,
-        separatorBuilder: (context, index) => Gap(8.w),
-        itemBuilder: (context, index) {
-          final table = state.tablesOrCollections[index];
-          final isSelected = state.activeTableOrCollection == table;
+      child: Row(
+        children: [
+          // Refresh Button
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            tooltip: "Refresh Tables",
+            constraints: const BoxConstraints(),
+            onPressed: () =>
+                ref.read(remoteDbProvider.notifier).refreshTables(),
+          ),
+          VerticalDivider(
+            width: 1,
+            indent: 10,
+            endIndent: 10,
+            color: theme.dividerColor.withValues(alpha: 0.4),
+          ),
+          Expanded(
+            child: ListView.separated(
+              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
+              scrollDirection: Axis.horizontal,
+              itemCount: state.tablesOrCollections.length,
+              separatorBuilder: (context, index) => Gap(8.w),
+              itemBuilder: (context, index) {
+                final table = state.tablesOrCollections[index];
+                final isSelected = state.activeTableOrCollection == table;
 
-          return ChoiceChip(
-            checkmarkColor: AppColors.white,
-            label: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.table_chart_rounded,
-                  size: 14.sp,
-                  color: isSelected ? Colors.white : theme.primaryColor,
-                ),
-                Gap(6.w),
-                Text(table),
-                if (isSelected && state.activeTableRowCount != null) ...[
-                  Gap(6.w),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 5.w,
-                      vertical: 1.h,
+                return ChoiceChip(
+                    checkmarkColor: AppColors.white,
+                    showCheckmark: false,
+                    label: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.table_chart_rounded,
+                          size: 14.sp,
+                          color: isSelected ? Colors.white : theme.primaryColor,
+                        ),
+                        Gap(6.w),
+                        Text(table),
+                        if (isSelected &&
+                            state.activeTableRowCount != null) ...[
+                          Gap(6.w),
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 5.w,
+                              vertical: 1.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.25),
+                              borderRadius: BorderRadius.circular(10.r),
+                            ),
+                            child: Text(
+                              "${state.activeTableRowCount}",
+                              style: GoogleFonts.outfit(
+                                fontSize: 10.sp,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(10.r),
+                    selected: isSelected,
+                    selectedColor: theme.primaryColor,
+                    labelStyle: GoogleFonts.outfit(
+                      fontSize: 12.sp,
+                      fontWeight: isSelected
+                          ? FontWeight.bold
+                          : FontWeight.w500,
+                      color: isSelected
+                          ? Colors.white
+                          : (isDark ? Colors.white70 : Colors.black87),
                     ),
-                    child: Text(
-                      "${state.activeTableRowCount}",
-                      style: GoogleFonts.outfit(
-                        fontSize: 10.sp,
-                        color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                      side: BorderSide(
+                        color: isSelected
+                            ? theme.primaryColor
+                            : theme.dividerColor.withValues(alpha: 0.6),
                       ),
                     ),
-                  ),
-                ],
-              ],
+                    onSelected: (_) {
+                      setState(() {
+                        _selectedRowIndices.clear();
+                        _filterCriteria = null;
+                        _isSearching = false;
+                        _searchController.clear();
+                        _currentSearchText = "";
+                      });
+                      ref
+                          .read(remoteDbProvider.notifier)
+                          .selectTableOrCollection(table);
+                    },
+                  );
+                },
             ),
-            selected: isSelected,
-            selectedColor: theme.primaryColor,
-            labelStyle: GoogleFonts.outfit(
-              fontSize: 12.sp,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-              color: isSelected
-                  ? Colors.white
-                  : (isDark ? Colors.white70 : Colors.black87),
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12.r),
-              side: BorderSide(
-                color: isSelected
-                    ? theme.primaryColor
-                    : theme.dividerColor.withValues(alpha: 0.6),
-              ),
-            ),
-            onSelected: (_) {
-              setState(() {
-                _selectedRowIndices.clear();
-                _filterCriteria = null;
-                _isSearching = false;
-                _searchController.clear();
-                _currentSearchText = "";
-              });
-              ref
-                  .read(remoteDbProvider.notifier)
-                  .selectTableOrCollection(table);
-            },
-          );
-        },
+          ),
+        ],
       ),
     );
   }
@@ -741,15 +760,17 @@ class _RemoteSqlScreenState extends ConsumerState<RemoteSqlScreen> {
             ),
           ),
 
-          // Table Structure Button (Equally expanded)
+          // Table Structure Button
           IconButton(
-            onPressed: () => _openTableStructure(state),
+            onPressed: state.activeTableOrCollection != null
+                ? () => _openTableStructure(state)
+                : null,
             icon: const Icon(
               Icons.schema_outlined,
               size: 18,
               color: Colors.white,
             ),
-            tooltip: "Search table",
+            tooltip: "Table Structure",
             style: IconButton.styleFrom(
               backgroundColor: theme.primaryColor,
               padding: EdgeInsets.all(8.r),
@@ -904,8 +925,47 @@ class _RemoteSqlScreenState extends ConsumerState<RemoteSqlScreen> {
     final columns = state.columns;
     final rows = state.rows;
 
-    if (state.activeTableOrCollection == null) {
-      return const Center(child: Text("Select a table or run a query"));
+    if (state.tablesOrCollections.isEmpty ||
+        state.activeTableOrCollection == null) {
+      return Center(
+        child: Padding(
+          padding: EdgeInsets.all(24.r),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.table_chart_outlined,
+                size: 52.sp,
+                color: Colors.grey[400],
+              ),
+              Gap(12.h),
+              Text(
+                "No tables in database",
+                style: GoogleFonts.outfit(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white70 : Colors.black87,
+                ),
+              ),
+              Gap(6.h),
+              Text(
+                "Use the SQL terminal to execute CREATE TABLE statements",
+                textAlign: TextAlign.center,
+                style: GoogleFonts.outfit(
+                  fontSize: 12.sp,
+                  color: Colors.grey[500],
+                ),
+              ),
+              Gap(16.h),
+              FilledButton.icon(
+                onPressed: () => RemoteSqlTerminalSheet.show(context),
+                icon: const Icon(Icons.terminal_rounded, size: 18),
+                label: const Text("Open SQL Terminal"),
+              ),
+            ],
+          ),
+        ),
+      );
     }
 
     final isFiltered =
@@ -965,9 +1025,7 @@ class _RemoteSqlScreenState extends ConsumerState<RemoteSqlScreen> {
       );
     }
 
-    final baseHeaderStyle = GoogleFonts.outfit(
-      fontWeight: FontWeight.bold,
-    );
+    final baseHeaderStyle = GoogleFonts.outfit(fontWeight: FontWeight.bold);
     final headerStyle = GoogleFonts.outfit(
       fontWeight: FontWeight.bold,
       fontSize: 12.sp,
@@ -1194,25 +1252,14 @@ class _RemoteSqlScreenState extends ConsumerState<RemoteSqlScreen> {
                         ),
                       ),
                       columns: [
-                        DataColumn(
-                          label: Text(
-                            "#",
-                            style: baseHeaderStyle,
-                          ),
-                        ),
+                        DataColumn(label: Text("#", style: baseHeaderStyle)),
                         ...columns.map((col) {
                           return DataColumn(
-                            label: Text(
-                              col,
-                              style: headerStyle,
-                            ),
+                            label: Text(col, style: headerStyle),
                           );
                         }),
                         DataColumn(
-                          label: Text(
-                            "Actions",
-                            style: baseHeaderStyle,
-                          ),
+                          label: Text("Actions", style: baseHeaderStyle),
                         ),
                       ],
                       rows: List.generate(rows.length, (index) {
@@ -1234,10 +1281,7 @@ class _RemoteSqlScreenState extends ConsumerState<RemoteSqlScreen> {
                               : null,
                           cells: [
                             DataCell(
-                              Text(
-                                "$rowNumber",
-                                style: rowNumberStyle,
-                              ),
+                              Text("$rowNumber", style: rowNumberStyle),
                               onTap: () {
                                 if (state.activeTableOrCollection != null) {
                                   RecordDetailSheet.show(

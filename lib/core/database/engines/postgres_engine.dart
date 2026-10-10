@@ -101,7 +101,7 @@ class PostgresEngine implements DatabaseEngine {
       try {
         await _ensureConnected(forceReconnect: attempt > 0);
         final result = await _connection!.execute(
-          "SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE';",
+          "SELECT table_name FROM information_schema.tables WHERE (table_schema = 'public' OR table_schema = current_schema()) AND table_schema NOT IN ('information_schema', 'pg_catalog', 'auth', 'storage', 'graphql', 'realtime', 'vault', 'pgbouncer') AND table_type = 'BASE TABLE' ORDER BY table_name;",
         );
         final list = <String>[];
         for (final row in result) {

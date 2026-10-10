@@ -86,12 +86,12 @@ class RemoteDbNotifier extends Notifier<RemoteDbState> {
         clearError: true,
       );
 
-      // Fetch metadata for tables (initial batch)
-      await fetchMetadataForAllTables(tables);
-
       if (tables.isNotEmpty) {
         await selectTableOrCollection(tables.first);
       }
+
+      // Fetch metadata for other tables in background without blocking screen opening
+      unawaited(fetchMetadataForAllTables(tables));
 
       return true;
     } catch (e) {
@@ -111,8 +111,9 @@ class RemoteDbNotifier extends Notifier<RemoteDbState> {
       return;
     }
 
-    final fieldsMap = <String, List<String>>{};
-    final colsMap = <String, List<ColumnInfo>>{};
+    final fieldsMap = Map<String, List<String>>.from(state.tableFields);
+    final colsMap =
+        Map<String, List<ColumnInfo>>.from(state.tableColumnDetails);
 
     // Limit initial batch to first 25 tables to prevent timeouts on large databases
     final tablesToFetch = tables.take(25).toList();
@@ -154,6 +155,7 @@ class RemoteDbNotifier extends Notifier<RemoteDbState> {
                   (_findVal(row, 'Null') ?? '').toUpperCase() != 'NO';
               final key = (_findVal(row, 'Key') ?? '').toUpperCase();
               final dflt = _findVal(row, 'Default');
+              final extra = (_findVal(row, 'Extra') ?? '').toUpperCase();
 
               return ColumnInfo(
                 name: field,
@@ -161,14 +163,16 @@ class RemoteDbNotifier extends Notifier<RemoteDbState> {
                 notNull: !isNull,
                 defaultValue: dflt,
                 isPrimaryKey: key == 'PRI',
+                isAutoIncrement: extra.contains('AUTO_INCREMENT'),
               );
             })
             .where((c) => c.name.isNotEmpty)
             .toList();
       }
     } else if (engineType == DatabaseEngineType.postgresql) {
-      final res = await _engine!.executeQuery(
+      var res = await _engine!.executeQuery(
         "SELECT c.column_name, c.data_type, c.is_nullable, c.column_default, "
+        "c.is_identity, "
         "CASE WHEN tc.constraint_type = 'PRIMARY KEY' THEN 'YES' ELSE 'NO' END AS is_pk "
         "FROM information_schema.columns c "
         "LEFT JOIN information_schema.key_column_usage kcu "
@@ -179,6 +183,22 @@ class RemoteDbNotifier extends Notifier<RemoteDbState> {
         "ORDER BY c.ordinal_position;",
       );
 
+      // Fallback query if older Postgres version lacks c.is_identity column
+      if (res.hasError && res.error!.toLowerCase().contains('is_identity')) {
+        res = await _engine!.executeQuery(
+          "SELECT c.column_name, c.data_type, c.is_nullable, c.column_default, "
+          "'NO' AS is_identity, "
+          "CASE WHEN tc.constraint_type = 'PRIMARY KEY' THEN 'YES' ELSE 'NO' END AS is_pk "
+          "FROM information_schema.columns c "
+          "LEFT JOIN information_schema.key_column_usage kcu "
+          "  ON c.table_name = kcu.table_name AND c.table_schema = kcu.table_schema AND c.column_name = kcu.column_name "
+          "LEFT JOIN information_schema.table_constraints tc "
+          "  ON kcu.table_name = tc.table_name AND kcu.table_schema = tc.table_schema AND kcu.constraint_name = tc.constraint_name AND tc.constraint_type = 'PRIMARY KEY' "
+          "WHERE lower(c.table_name) = '${table.toLowerCase()}' "
+          "ORDER BY c.ordinal_position;",
+        );
+      }
+
       if (!res.hasError) {
         final Map<String, ColumnInfo> seen = {};
         for (final row in res.rows) {
@@ -188,6 +208,11 @@ class RemoteDbNotifier extends Notifier<RemoteDbState> {
           final isNullable =
               (_findVal(row, 'is_nullable') ?? '').toUpperCase() == 'YES';
           final dflt = _findVal(row, 'column_default');
+          final dfltStr = dflt?.toString().toLowerCase() ?? '';
+          final isIdentity =
+              (_findVal(row, 'is_identity') ?? '').toString().toUpperCase() == 'YES';
+          final hasSequence = dfltStr.contains('nextval(');
+          final isAutoInc = isIdentity || hasSequence;
           final isPk =
               (_findVal(row, 'is_pk') ?? '').toUpperCase() == 'YES' ||
               field.toLowerCase() == 'id';
@@ -200,6 +225,7 @@ class RemoteDbNotifier extends Notifier<RemoteDbState> {
               notNull: !isNullable,
               defaultValue: dflt,
               isPrimaryKey: isPk,
+              isAutoIncrement: isAutoInc,
             );
           }
         }
@@ -434,12 +460,29 @@ class RemoteDbNotifier extends Notifier<RemoteDbState> {
       );
 
       final upper = query.trim().toUpperCase();
-      if (upper.startsWith('INSERT') ||
+      final isDdl = RegExp(
+            r'\b(CREATE|DROP|ALTER|RENAME|TRUNCATE)\s+(TABLE|VIEW|COLLECTION)\b',
+            caseSensitive: false,
+          ).hasMatch(query) ||
+          upper.contains('CREATE TABLE') ||
+          upper.contains('DROP TABLE') ||
+          upper.contains('ALTER TABLE') ||
+          upper.contains('RENAME TABLE') ||
+          upper.contains('TRUNCATE TABLE');
+
+      if (isDdl) {
+        final createMatch = RegExp(
+          r'\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["`]?([a-zA-Z0-9_]+)["`]?',
+          caseSensitive: false,
+        ).firstMatch(query);
+        final createdTableName = createMatch?.group(1);
+        await refreshTables(preferredActiveTable: createdTableName);
+      } else if (upper.startsWith('INSERT') ||
           upper.startsWith('UPDATE') ||
           upper.startsWith('DELETE') ||
-          upper.startsWith('DROP') ||
-          upper.startsWith('ALTER') ||
-          upper.startsWith('CREATE')) {
+          upper.contains('INSERT INTO') ||
+          upper.contains('UPDATE ') ||
+          upper.contains('DELETE FROM')) {
         await loadData();
         if (state.activeTableOrCollection != null) {
           await _fetchRowCount(state.activeTableOrCollection!);
@@ -483,7 +526,75 @@ class RemoteDbNotifier extends Notifier<RemoteDbState> {
     }
 
     try {
-      final affected = await _engine!.insertRecord(active, data);
+      final mutableData = Map<String, dynamic>.from(data);
+      var colDetails = state.tableColumnDetails[active] ?? [];
+      if (colDetails.isEmpty) {
+        colDetails = await fetchColumnsForTable(active);
+      }
+
+      // Auto-handle missing integer primary keys (e.g. Postgres tables without SERIAL/IDENTITY sequences)
+      // to avoid Error 23502: null value in column "id" violates not-null constraint
+      for (final col in colDetails) {
+        if (col.isPrimaryKey && col.isInteger && !mutableData.containsKey(col.name)) {
+          final isDbAuto = col.isAutoIncrement ||
+              (col.defaultValue != null &&
+                  col.defaultValue.toString().toLowerCase().contains('nextval'));
+          if (!isDbAuto && col.defaultValue == null) {
+            try {
+              final maxRes = await _engine!.executeQuery(
+                'SELECT COALESCE(MAX("${col.name}"), 0) + 1 AS next_id FROM "$active";',
+              );
+              if (!maxRes.hasError && maxRes.rows.isNotEmpty) {
+                final row = maxRes.rows.first;
+                final nextId = row['next_id'] ?? row.values.first;
+                if (nextId != null) {
+                  mutableData[col.name] = (nextId is num)
+                      ? nextId.toInt()
+                      : int.tryParse(nextId.toString()) ?? 1;
+                }
+              }
+            } catch (_) {}
+          }
+        }
+      }
+
+      var affected = 0;
+      try {
+        affected = await _engine!.insertRecord(active, mutableData);
+      } catch (insertErr) {
+        final errStr = insertErr.toString();
+        // Fallback recovery: if Postgres still throws 23502 for an omitted column,
+        // attempt to auto-calculate the next integer ID and retry
+        if (errStr.contains('23502') || errStr.toLowerCase().contains('not-null constraint')) {
+          final match = RegExp(r'column "([^"]+)"').firstMatch(errStr);
+          final missingCol = match?.group(1);
+          if (missingCol != null && !mutableData.containsKey(missingCol)) {
+            final colInfo = colDetails.firstWhere(
+              (c) => c.name.toLowerCase() == missingCol.toLowerCase(),
+              orElse: () => ColumnInfo(name: missingCol, type: 'INTEGER', isPrimaryKey: true),
+            );
+            if (colInfo.isInteger) {
+              final maxRes = await _engine!.executeQuery(
+                'SELECT COALESCE(MAX("$missingCol"), 0) + 1 AS next_id FROM "$active";',
+              );
+              if (!maxRes.hasError && maxRes.rows.isNotEmpty) {
+                final row = maxRes.rows.first;
+                final nextId = row['next_id'] ?? row.values.first;
+                if (nextId != null) {
+                  mutableData[missingCol] = (nextId is num)
+                      ? nextId.toInt()
+                      : int.tryParse(nextId.toString()) ?? 1;
+                  affected = await _engine!.insertRecord(active, mutableData);
+                }
+              }
+            }
+          }
+        }
+        if (affected == 0) {
+          rethrow;
+        }
+      }
+
       if (affected > 0) {
         await loadData();
         await _fetchRowCount(active);
@@ -629,17 +740,132 @@ class RemoteDbNotifier extends Notifier<RemoteDbState> {
       state = state.copyWith(
         tablesOrCollections: tables,
         activeTableOrCollection: tables.isNotEmpty ? tables.first : null,
+        clearActiveTable: tables.isEmpty,
       );
       if (tables.isNotEmpty) {
         await selectTableOrCollection(tables.first);
       } else {
-        state = state.copyWith(rows: [], columns: [], clearRowCount: true);
+        state = state.copyWith(
+          rows: [],
+          columns: [],
+          clearRowCount: true,
+          clearActiveTable: true,
+        );
       }
       MyToast.success('Collection "$name" dropped');
       return true;
     } catch (e) {
       final msg = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
       MyToast.error('Failed to drop collection: $msg');
+      return false;
+    }
+  }
+
+  Future<void> refreshTables({String? preferredActiveTable}) async {
+    if (_engine == null) return;
+    try {
+      final tables = await _engine!.listTablesOrCollections();
+      final currentActive = state.activeTableOrCollection;
+      String? newActive;
+      if (preferredActiveTable != null && tables.contains(preferredActiveTable)) {
+        newActive = preferredActiveTable;
+      } else if (currentActive != null && tables.contains(currentActive)) {
+        newActive = currentActive;
+      } else {
+        newActive = tables.isNotEmpty ? tables.first : null;
+      }
+
+      state = state.copyWith(
+        tablesOrCollections: tables,
+        activeTableOrCollection: newActive,
+        clearActiveTable: newActive == null,
+      );
+
+      if (newActive != null) {
+        await selectTableOrCollection(newActive);
+      } else {
+        state = state.copyWith(
+          rows: [],
+          columns: [],
+          clearRowCount: true,
+          clearActiveTable: true,
+        );
+      }
+
+      // Re-fetch column metadata for all tables in background
+      unawaited(fetchMetadataForAllTables(tables));
+    } catch (e) {
+      debugPrint("Error refreshing tables: $e");
+    }
+  }
+
+  Future<bool> createTableSql(String sql, {String? newTableName}) async {
+    final res = await executeQuery(sql);
+    if (res.isSuccess) {
+      await refreshTables(preferredActiveTable: newTableName);
+      MyToast.success(
+        newTableName != null
+            ? 'Table "$newTableName" created successfully'
+            : 'Table created successfully',
+      );
+      return true;
+    } else {
+      MyToast.error(res.error ?? 'Failed to create table');
+      return false;
+    }
+  }
+
+  Future<bool> dropTable(String tableName) async {
+    if (_engine == null) return false;
+    final engineType = state.config?.engineType;
+    final quote = engineType == DatabaseEngineType.postgresql ? '"' : '`';
+    final cascade =
+        engineType == DatabaseEngineType.postgresql ? ' CASCADE' : '';
+    final sql = 'DROP TABLE IF EXISTS $quote$tableName$quote$cascade;';
+    final res = await executeQuery(sql);
+    if (res.isSuccess) {
+      await refreshTables();
+      MyToast.success('Table "$tableName" dropped successfully');
+      return true;
+    } else {
+      MyToast.error(res.error ?? 'Failed to drop table');
+      return false;
+    }
+  }
+
+  Future<bool> truncateTable(String tableName) async {
+    if (_engine == null) return false;
+    final engineType = state.config?.engineType;
+    final quote = engineType == DatabaseEngineType.postgresql ? '"' : '`';
+    final cascade =
+        engineType == DatabaseEngineType.postgresql ? ' CASCADE' : '';
+    final sql = 'TRUNCATE TABLE $quote$tableName$quote$cascade;';
+    final res = await executeQuery(sql);
+    if (res.isSuccess) {
+      await loadData();
+      await _fetchRowCount(tableName);
+      MyToast.success('Table "$tableName" truncated');
+      return true;
+    } else {
+      MyToast.error(res.error ?? 'Failed to truncate table');
+      return false;
+    }
+  }
+
+  Future<bool> alterTableSql(String sql, String tableName) async {
+    final res = await executeQuery(sql);
+    if (res.isSuccess) {
+      // Invalidate column cache for this table and reload
+      final updatedColMap =
+          Map<String, List<ColumnInfo>>.from(state.tableColumnDetails);
+      updatedColMap.remove(tableName);
+      state = state.copyWith(tableColumnDetails: updatedColMap);
+      await fetchColumnsForTable(tableName);
+      await refreshTables(preferredActiveTable: tableName);
+      MyToast.success('Table "$tableName" altered successfully');
+      return true;
+    } else {
+      MyToast.error(res.error ?? 'Failed to alter table');
       return false;
     }
   }

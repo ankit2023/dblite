@@ -6,6 +6,7 @@ class ColumnInfo extends Equatable {
   final bool notNull;
   final dynamic defaultValue;
   final bool isPrimaryKey;
+  final bool isAutoIncrement;
 
   const ColumnInfo({
     required this.name,
@@ -13,7 +14,10 @@ class ColumnInfo extends Equatable {
     this.notNull = false,
     this.defaultValue,
     this.isPrimaryKey = false,
+    this.isAutoIncrement = false,
   });
+
+  bool get hasDatabaseDefault => defaultValue != null || isAutoIncrement;
 
   bool get isBoolean =>
       type.contains('BOOL') ||
@@ -45,5 +49,6 @@ class ColumnInfo extends Equatable {
       type.contains('TIME') && !type.contains('DATE');
 
   @override
-  List<Object?> get props => [name, type, notNull, defaultValue, isPrimaryKey];
+  List<Object?> get props =>
+      [name, type, notNull, defaultValue, isPrimaryKey, isAutoIncrement];
 }
