@@ -9,9 +9,11 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/features/home/models/db_history.dart';
 import 'package:dblite/features/home/providers/db_history_provider.dart';
 import 'package:dblite/features/home/widgets/database_details_sheet.dart';
+import 'package:dblite/features/remote_db/providers/remote_db_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 Future<void> showConnectRemoteDatabaseSheet(
@@ -171,10 +173,140 @@ class _ConnectRemoteDatabaseSheetState
         );
       }
     } catch (e) {
-      MyToast.error('Connection failed: ${e.toString()}');
+      final msg = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+      if (mounted &&
+          (msg.contains('TLSV1_ALERT_INTERNAL_ERROR') ||
+              msg.contains('Network Access') ||
+              msg.contains('HandshakeException'))) {
+        _showAtlasIpGuidanceDialog(msg);
+      } else {
+        MyToast.error('Connection failed: $msg');
+      }
     } finally {
       if (mounted) setState(() => _isTesting = false);
     }
+  }
+
+  void _showAtlasIpGuidanceDialog(String detailedError) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return AlertDialog(
+          backgroundColor: isDark ? const Color(0xFF131B2E) : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20.r),
+          ),
+          icon: Icon(
+            Icons.shield_outlined,
+            color: const Color(0xFF13AA52),
+            size: 40.sp,
+          ),
+          title: Text(
+            "MongoDB Atlas IP Whitelist Required",
+            style: GoogleFonts.outfit(
+              fontSize: 17.sp,
+              fontWeight: FontWeight.bold,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "MongoDB Atlas automatically rejects TLS handshakes until your current network IP is whitelisted in Atlas Network Access.",
+                  style: GoogleFonts.outfit(
+                    fontSize: 13.sp,
+                    color: isDark ? Colors.grey[300] : Colors.grey[700],
+                  ),
+                ),
+                Gap(14.h),
+                Container(
+                  padding: EdgeInsets.all(12.r),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF1E293B)
+                        : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(12.r),
+                    border: Border.all(
+                      color: isDark
+                          ? const Color(0xFF334155)
+                          : const Color(0xFFCBD5E1),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "How to fix in MongoDB Atlas:",
+                        style: GoogleFonts.outfit(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF13AA52),
+                        ),
+                      ),
+                      Gap(8.h),
+                      _stepItem("1", "Log into cloud.mongodb.com"),
+                      _stepItem(
+                        "2",
+                        "Go to Security > Network Access in left sidebar",
+                      ),
+                      _stepItem("3", 'Click "+ Add IP Address"'),
+                      _stepItem(
+                        "4",
+                        'Select "Allow Access From Anywhere" (0.0.0.0/0) or "Add Current IP Address"',
+                      ),
+                      _stepItem(
+                        "5",
+                        "Click Confirm and wait 1 minute for Atlas to apply",
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF13AA52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+              ),
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text("Got it, I'll whitelist"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _stepItem(String number, String text) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 2.h),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "$number. ",
+            style: GoogleFonts.outfit(
+              fontWeight: FontWeight.bold,
+              fontSize: 12.sp,
+            ),
+          ),
+          Expanded(
+            child: Text(
+              text,
+              style: GoogleFonts.outfit(fontSize: 12.sp),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -412,11 +544,12 @@ class _ConnectRemoteDatabaseSheetState
 
                             String? userInfo;
                             if (username.isNotEmpty) {
+                              final encodedUser = Uri.encodeComponent(username);
                               userInfo = encPass != null
-                                  ? '$username:$encPass'
-                                  : username;
+                                  ? '$encodedUser:${Uri.encodeComponent(encPass)}'
+                                  : encodedUser;
                             } else if (encPass != null) {
-                              userInfo = ':$encPass';
+                              userInfo = ':${Uri.encodeComponent(encPass)}';
                             }
 
                             final uri = Uri(
@@ -452,7 +585,24 @@ class _ConnectRemoteDatabaseSheetState
                                 .saveHistory(dbName: dbName, dbPath: path);
                             if (success) {
                               MyToast.success("Connection saved!");
-                              if (context.mounted) context.pop();
+                              if (context.mounted) {
+                                context.pop();
+                                final ok = await ref
+                                    .read(remoteDbProvider.notifier)
+                                    .connectAndOpen(config);
+                                if (ok && context.mounted) {
+                                  if (config.engineType ==
+                                      DatabaseEngineType.mongodb) {
+                                    context.goToMongo();
+                                  } else {
+                                    context.goToRemoteSql();
+                                  }
+                                } else if (!ok && context.mounted) {
+                                  final err = ref.read(remoteDbProvider).error ??
+                                      "Failed to connect to database";
+                                  MyToast.error(err);
+                                }
+                              }
                             }
                           }
                         }

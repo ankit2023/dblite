@@ -13,8 +13,25 @@ import 'package:toastification/toastification.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 void main() async {
-
   WidgetsFlutterBinding.ensureInitialized();
+
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    debugPrint('FlutterError caught: ${details.exception}\n${details.stack}');
+  };
+  WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
+    final errStr = error.toString().toLowerCase();
+    final isSocketNoise = errStr.contains('socketexception') ||
+        errStr.contains('connection reset') ||
+        errStr.contains('broken pipe') ||
+        errStr.contains('errno = 104');
+    if (isSocketNoise) {
+      return true;
+    }
+    debugPrint('Uncaught PlatformDispatcher async error: $error\n$stack');
+    return true;
+  };
+
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,

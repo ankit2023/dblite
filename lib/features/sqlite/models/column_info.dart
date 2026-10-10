@@ -15,8 +15,16 @@ class ColumnInfo extends Equatable {
     this.isPrimaryKey = false,
   });
 
+  bool get isBoolean =>
+      type.contains('BOOL') ||
+      type == 'TINYINT(1)' ||
+      type.startsWith('TINYINT(1)');
+
   bool get isInteger =>
-      type.contains('INT') || type.contains('INTEGER');
+      !isBoolean &&
+      (type.contains('INT') ||
+          type.contains('INTEGER') ||
+          type.contains('SERIAL'));
 
   bool get isReal =>
       type.contains('REAL') ||
@@ -24,9 +32,6 @@ class ColumnInfo extends Equatable {
       type.contains('DOUBLE') ||
       type.contains('DECIMAL') ||
       type.contains('NUMERIC');
-
-  bool get isBoolean =>
-      type.contains('BOOL');
 
   bool get isDateTime =>
       type.contains('DATE') ||

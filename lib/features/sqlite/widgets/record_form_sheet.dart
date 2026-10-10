@@ -1,3 +1,4 @@
+import 'package:dblite/core/utils/my_toast.dart';
 import 'package:dblite/features/sqlite/models/column_info.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -218,11 +219,24 @@ class _RecordFormSheetState extends State<RecordFormSheet> {
       }
     });
 
-    final success = await widget.onSave(values);
-    if (mounted) {
-      setState(() => _isLoading = false);
-      if (success) {
-        Navigator.pop(context);
+    try {
+      final success = await widget.onSave(values);
+      if (mounted) {
+        setState(() => _isLoading = false);
+        if (success) {
+          Navigator.pop(context);
+        } else {
+          MyToast.error("Failed to save record");
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        MyToast.error("Error saving record: $e");
+      }
+    } finally {
+      if (mounted && _isLoading) {
+        setState(() => _isLoading = false);
       }
     }
   }

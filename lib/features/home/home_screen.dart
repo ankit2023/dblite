@@ -2,10 +2,13 @@ import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/core/utils/my_toast.dart';
 import 'package:dblite/core/widgets/custom_explorer/custom_explorer.dart';
 
+import 'package:dblite/core/database/database_engine.dart';
 import 'package:dblite/features/home/providers/db_history_provider.dart';
 import 'package:dblite/features/home/widgets/connect_remote_database_sheet.dart';
 import 'package:dblite/features/home/widgets/create_database_bottom_sheet.dart';
+import 'package:dblite/features/home/widgets/database_details_sheet.dart';
 import 'package:dblite/features/home/widgets/db_history_card.dart';
+import 'package:dblite/features/remote_db/providers/remote_db_provider.dart';
 import 'package:dblite/features/sqlite/providers/sqlite_db_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -180,15 +183,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 itemCount: dbHistories.length,
                 itemBuilder: (context, index) {
                   final history = dbHistories[index];
+                  final engine = detectDatabaseEngine(history);
                   return DbHistoryCard(
                     dbHistory: history,
-                    onTap: () {
-                      ref
-                          .read(sqliteDbProvider.notifier)
-                          .openDatabaseWithNameAndPath(
-                            dbName: history.dbName,
-                            dbPath: history.dbPath,
-                          );
+                    onTap: () async {
+                      if (engine == DatabaseEngineType.sqlite) {
+                        ref
+                            .read(sqliteDbProvider.notifier)
+                            .openDatabaseWithNameAndPath(
+                              dbName: history.dbName,
+                              dbPath: history.dbPath,
+                            );
+                      } else {
+                        final config = buildConnectionConfigFromHistory(history);
+                        final ok = await ref
+                            .read(remoteDbProvider.notifier)
+                            .connectAndOpen(config);
+                        if (ok && context.mounted) {
+                          if (engine == DatabaseEngineType.mongodb) {
+                            context.goToMongo();
+                          } else {
+                            context.goToRemoteSql();
+                          }
+                        } else if (!ok) {
+                          final err = ref.read(remoteDbProvider).error ??
+                              "Failed to connect to database";
+                          MyToast.error(err);
+                        }
+                      }
                     },
                   );
                 },

@@ -44,6 +44,45 @@ String getDatabaseEngineIcon(DatabaseEngineType engine) {
   }
 }
 
+DatabaseConnectionConfig buildConnectionConfigFromHistory(DbHistory history) {
+  final engine = detectDatabaseEngine(history);
+  final uri = Uri.tryParse(history.dbPath);
+
+  String? username;
+  String? password;
+
+  if (uri != null && uri.userInfo.isNotEmpty) {
+    final parts = uri.userInfo.split(':');
+    final rawUser = parts.first;
+    if (rawUser.isNotEmpty) {
+      username = Uri.decodeComponent(rawUser);
+    }
+    if (parts.length > 1) {
+      final rawOrEncPass = parts.sublist(1).join(':');
+      password = EncryptionHelper.decrypt(Uri.decodeComponent(rawOrEncPass));
+    }
+  }
+
+  final decryptedPath = EncryptionHelper.decryptUri(history.dbPath);
+
+  return DatabaseConnectionConfig(
+    id: history.id.toString(),
+    name: history.dbName,
+    engineType: engine,
+    host: uri?.host.isNotEmpty == true ? uri!.host : 'localhost',
+    port: uri?.hasPort == true ? uri!.port : engine.defaultPort,
+    databaseName: (uri?.pathSegments.isNotEmpty == true
+        ? uri!.pathSegments.first
+        : 'default'),
+    username: username,
+    password: password,
+    useSsl: uri?.queryParameters['sslmode'] != 'disable',
+    connectionUri: decryptedPath,
+    localFilePath: engine == DatabaseEngineType.sqlite ? history.dbPath : null,
+    lastAccessed: DateTime.now(),
+  );
+}
+
 class DatabaseDetailsSheet extends StatelessWidget {
   final DbHistory dbHistory;
   final VoidCallback? onOpen;

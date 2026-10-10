@@ -21,10 +21,12 @@ class EncryptionHelper {
     enc.AES(_key, mode: enc.AESMode.cbc),
   );
 
+  static final RegExp _encryptedHexPattern = RegExp(r'^enc_[0-9a-fA-F]{32,}$');
+
   /// Checks if a string is already encrypted.
   static bool isEncrypted(String? text) {
     if (text == null || text.isEmpty) return false;
-    return text.startsWith(prefix);
+    return _encryptedHexPattern.hasMatch(text);
   }
 
   /// Encrypts plaintext password into an encrypted hex representation.
@@ -68,20 +70,26 @@ class EncryptionHelper {
   /// -> `postgresql://postgres:enc_xxx@localhost:5432/db`
   static String encryptUri(String uriString) {
     if (uriString.isEmpty) return uriString;
-    final uri = Uri.tryParse(uriString);
-    if (uri == null || uri.userInfo.isEmpty) return uriString;
+    try {
+      final uri = Uri.tryParse(uriString);
+      if (uri == null || uri.userInfo.isEmpty) return uriString;
 
-    final parts = uri.userInfo.split(':');
-    if (parts.length < 2) return uriString;
+      final parts = uri.userInfo.split(':');
+      if (parts.length < 2) return uriString;
 
-    final user = parts.first;
-    final rawPassword = parts.sublist(1).join(':');
-    if (isEncrypted(rawPassword)) return uriString;
+      final user = Uri.decodeComponent(parts.first);
+      final rawPassword = Uri.decodeComponent(parts.sublist(1).join(':'));
+      if (isEncrypted(rawPassword)) return uriString;
 
-    final encPass = encrypt(rawPassword);
-    final newUserInfo = '$user:$encPass';
+      final encPass = encrypt(rawPassword);
+      final encodedUser = Uri.encodeComponent(user);
+      final encodedPass = Uri.encodeComponent(encPass);
+      final newUserInfo = '$encodedUser:$encodedPass';
 
-    return uri.replace(userInfo: newUserInfo).toString();
+      return uri.replace(userInfo: newUserInfo).toString();
+    } catch (_) {
+      return uriString;
+    }
   }
 
   /// Decrypts the password embedded in a stored Connection URI.
@@ -91,20 +99,26 @@ class EncryptionHelper {
   /// -> `postgresql://postgres:secret@localhost:5432/db`
   static String decryptUri(String uriString) {
     if (uriString.isEmpty) return uriString;
-    final uri = Uri.tryParse(uriString);
-    if (uri == null || uri.userInfo.isEmpty) return uriString;
+    try {
+      final uri = Uri.tryParse(uriString);
+      if (uri == null || uri.userInfo.isEmpty) return uriString;
 
-    final parts = uri.userInfo.split(':');
-    if (parts.length < 2) return uriString;
+      final parts = uri.userInfo.split(':');
+      if (parts.length < 2) return uriString;
 
-    final user = parts.first;
-    final rawPassword = parts.sublist(1).join(':');
-    if (!isEncrypted(rawPassword)) return uriString;
+      final user = Uri.decodeComponent(parts.first);
+      final rawPassword = Uri.decodeComponent(parts.sublist(1).join(':'));
+      if (!isEncrypted(rawPassword)) return uriString;
 
-    final decPass = decrypt(rawPassword);
-    final newUserInfo = '$user:$decPass';
+      final decPass = decrypt(rawPassword);
+      final encodedUser = Uri.encodeComponent(user);
+      final encodedPass = Uri.encodeComponent(decPass);
+      final newUserInfo = '$encodedUser:$encodedPass';
 
-    return uri.replace(userInfo: newUserInfo).toString();
+      return uri.replace(userInfo: newUserInfo).toString();
+    } catch (_) {
+      return uriString;
+    }
   }
 
   /// Masks password in a URI for safe UI display.
@@ -114,13 +128,18 @@ class EncryptionHelper {
   /// -> `postgresql://postgres:••••••••@localhost:5432/db`
   static String maskUri(String uriString) {
     if (uriString.isEmpty) return uriString;
-    final uri = Uri.tryParse(uriString);
-    if (uri == null || uri.userInfo.isEmpty) return uriString;
+    try {
+      final uri = Uri.tryParse(uriString);
+      if (uri == null || uri.userInfo.isEmpty) return uriString;
 
-    final parts = uri.userInfo.split(':');
-    if (parts.length < 2) return uriString;
+      final parts = uri.userInfo.split(':');
+      if (parts.length < 2) return uriString;
 
-    final user = parts.first;
-    return uri.replace(userInfo: '$user:••••••••').toString();
+      final user = Uri.decodeComponent(parts.first);
+      final rawUserInfo = uri.userInfo;
+      return uriString.replaceFirst(rawUserInfo, '$user:••••••••');
+    } catch (_) {
+      return uriString;
+    }
   }
 }

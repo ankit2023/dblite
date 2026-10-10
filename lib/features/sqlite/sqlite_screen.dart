@@ -331,21 +331,15 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
 
             // Main Content Area
             Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onTap: () {
-                  FocusScope.of(context).unfocus();
-                },
-                child: Column(
-                  children: [
-                    // Visual Control Toolbar (Actions & Advanced Filter) (Toggleable)
-                    if (_isHeaderVisible && sqliteState.activeTable != null)
-                      _buildVisualToolbar(sqliteState),
+              child: Column(
+                children: [
+                  // Visual Control Toolbar (Actions & Advanced Filter) (Toggleable)
+                  if (_isHeaderVisible && sqliteState.activeTable != null)
+                    _buildVisualToolbar(sqliteState),
 
-                    // Table View or Custom Query Results
-                    Expanded(child: _buildResultsView(sqliteState)),
-                  ],
-                ),
+                  // Table View or Custom Query Results
+                  Expanded(child: _buildResultsView(sqliteState)),
+                ],
               ),
             ),
 
@@ -543,11 +537,26 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
                 padding: EdgeInsets.symmetric(horizontal: 8.w),
                 constraints: const BoxConstraints(),
                 onPressed: () {
+                  _searchDebounceTimer?.cancel();
                   setState(() {
                     _isSearching = false;
                     _searchController.clear();
+                    _currentSearchText = "";
                   });
-                  _onSearchChanged("", state);
+                  final activeTable = state.activeTable;
+                  if (activeTable != null) {
+                    ref
+                        .read(sqliteDbProvider.notifier)
+                        .fetchTableData(
+                          tableName: activeTable,
+                          offset: 0,
+                          searchQuery: null,
+                          customWhereClause: _filterCriteria
+                              ?.buildWhereClause(),
+                          orderBy: _filterCriteria?.buildOrderByClause(),
+                          limit: _filterCriteria?.limit,
+                        );
+                  }
                 },
               ),
             ],
@@ -582,7 +591,24 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
               ),
             ),
           ),
-          Gap(8.w),
+          // Table Structure / Code Button (Equally expanded)
+          IconButton(
+            onPressed: () => _openTableStructure(state),
+            icon: const Icon(
+              Icons.schema_outlined,
+              size: 18,
+              color: Colors.white,
+            ),
+            tooltip: "Table Structure",
+            style: IconButton.styleFrom(
+              backgroundColor: theme.primaryColor,
+              padding: EdgeInsets.all(8.r),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10.r),
+              ),
+            ),
+          ),
+          Gap(4.w),
 
           // Advanced Filter Button (Equally expanded)
           Expanded(
@@ -619,30 +645,6 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
               icon: const Icon(Icons.add_rounded, size: 15),
               label: const Text(
                 "Add Row",
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              style: FilledButton.styleFrom(
-                padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 8.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10.r),
-                ),
-                textStyle: GoogleFonts.outfit(
-                  fontSize: 11.5.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-          Gap(8.w),
-
-          // Table Structure / Code Button (Equally expanded)
-          Expanded(
-            child: FilledButton.tonalIcon(
-              onPressed: () => _openTableStructure(state),
-              icon: const Icon(Icons.schema_outlined, size: 15),
-              label: const Text(
-                "Structure",
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -819,6 +821,7 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
               if (hasFilterOrSearch)
                 TextButton(
                   onPressed: () {
+                    _searchDebounceTimer?.cancel();
                     setState(() {
                       _filterCriteria = null;
                       _currentSearchText = "";
@@ -831,6 +834,9 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
                           .fetchTableData(
                             tableName: state.activeTable,
                             offset: 0,
+                            searchQuery: null,
+                            customWhereClause: null,
+                            orderBy: null,
                           );
                     }
                   },
@@ -850,6 +856,27 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
 
     final columns = result.columns;
     final rows = result.rows;
+
+    final baseHeaderStyle = GoogleFonts.outfit(fontWeight: FontWeight.bold);
+    final headerStyle = GoogleFonts.outfit(
+      fontWeight: FontWeight.bold,
+      fontSize: 12.sp,
+      color: theme.primaryColor,
+    );
+    final rowNumberStyle = GoogleFonts.outfit(
+      fontSize: 11.sp,
+      color: Colors.grey,
+    );
+    final nullStyle = GoogleFonts.outfit(
+      color: Colors.red[300],
+      fontStyle: FontStyle.italic,
+      fontSize: 12.sp,
+    );
+    final cellStyle = TextStyle(
+      fontFamily: "monospace",
+      color: isDark ? Colors.white : Colors.black87,
+      fontSize: 12.sp,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1022,17 +1049,25 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
         Expanded(
           child: Scrollbar(
             controller: _verticalController,
-            thumbVisibility: true,
-            child: SingleChildScrollView(
-              controller: _verticalController,
-              scrollDirection: Axis.vertical,
-              padding: EdgeInsets.only(bottom: 24.h),
-              child: Scrollbar(
-                controller: _horizontalController,
-                thumbVisibility: true,
+            interactive: false,
+            notificationPredicate: (notif) =>
+                notif.metrics.axis == Axis.vertical,
+            child: Scrollbar(
+              controller: _horizontalController,
+              interactive: false,
+              notificationPredicate: (notif) =>
+                  notif.metrics.axis == Axis.horizontal,
+              child: SingleChildScrollView(
+                controller: _verticalController,
+                scrollDirection: Axis.vertical,
+                physics: const ClampingScrollPhysics(),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: EdgeInsets.only(bottom: 24.h),
                 child: SingleChildScrollView(
                   controller: _horizontalController,
                   scrollDirection: Axis.horizontal,
+                  physics: const ClampingScrollPhysics(),
                   child: Padding(
                     padding: EdgeInsets.only(bottom: 32.h),
                     child: DataTable(
@@ -1048,33 +1083,14 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
                         ),
                       ),
                       columns: [
-                        DataColumn(
-                          label: Text(
-                            "#",
-                            style: GoogleFonts.outfit(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
+                        DataColumn(label: Text("#", style: baseHeaderStyle)),
                         ...columns.map((col) {
                           return DataColumn(
-                            label: Text(
-                              col,
-                              style: GoogleFonts.outfit(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12.sp,
-                                color: theme.primaryColor,
-                              ),
-                            ),
+                            label: Text(col, style: headerStyle),
                           );
                         }),
                         DataColumn(
-                          label: Text(
-                            "Actions",
-                            style: GoogleFonts.outfit(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                          label: Text("Actions", style: baseHeaderStyle),
                         ),
                       ],
 
@@ -1084,52 +1100,36 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
 
                         return DataRow(
                           selected: _selectedRowIndices.contains(index),
-                          onLongPress: () {
-                            HapticFeedback.mediumImpact();
-                            setState(() {
-                              if (_selectedRowIndices.contains(index)) {
-                                _selectedRowIndices.remove(index);
-                              } else {
-                                _selectedRowIndices.add(index);
-                              }
-                            });
-                          },
-                          onSelectChanged: (isSelected) {
-                            if (_isMultiSelectMode) {
-                              setState(() {
-                                if (_selectedRowIndices.contains(index)) {
-                                  _selectedRowIndices.remove(index);
-                                } else {
-                                  _selectedRowIndices.add(index);
+                          onSelectChanged: _isMultiSelectMode
+                              ? (isSelected) {
+                                  setState(() {
+                                    if (_selectedRowIndices.contains(index)) {
+                                      _selectedRowIndices.remove(index);
+                                    } else {
+                                      _selectedRowIndices.add(index);
+                                    }
+                                  });
                                 }
-                              });
-                            } else {
-                              // Only show record details when row is clicked, never during multiple selection
-                              if (state.activeTable != null) {
-                                RecordDetailSheet.show(
-                                  context: context,
-                                  tableName: state.activeTable!,
-                                  row: row,
-                                  onEdit: () => _openEditModal(
-                                    state.activeTable!,
-                                    row,
-                                    columns,
-                                  ),
-                                  onDelete: () =>
-                                      _confirmDelete(state.activeTable!, row),
-                                );
-                              }
-                            }
-                          },
+                              : null,
                           cells: [
                             DataCell(
-                              Text(
-                                "$rowNumber",
-                                style: GoogleFonts.outfit(
-                                  fontSize: 11.sp,
-                                  color: Colors.grey,
-                                ),
-                              ),
+                              Text("$rowNumber", style: rowNumberStyle),
+                              onTap: () {
+                                if (state.activeTable != null) {
+                                  RecordDetailSheet.show(
+                                    context: context,
+                                    tableName: state.activeTable!,
+                                    row: row,
+                                    onEdit: () => _openEditModal(
+                                      state.activeTable!,
+                                      row,
+                                      columns,
+                                    ),
+                                    onDelete: () =>
+                                        _confirmDelete(state.activeTable!, row),
+                                  );
+                                }
+                              },
                             ),
                             ...columns.map((col) {
                               final val = row[col];
@@ -1139,19 +1139,7 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
                                   constraints: BoxConstraints(maxWidth: 180.w),
                                   child: Text(
                                     isNull ? "NULL" : val.toString(),
-                                    style: isNull
-                                        ? GoogleFonts.outfit(
-                                            color: Colors.red[300],
-                                            fontStyle: FontStyle.italic,
-                                            fontSize: 12.sp,
-                                          )
-                                        : TextStyle(
-                                            fontFamily: "monospace",
-                                            color: isDark
-                                                ? Colors.white
-                                                : Colors.black87,
-                                            fontSize: 12.sp,
-                                          ),
+                                    style: isNull ? nullStyle : cellStyle,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),

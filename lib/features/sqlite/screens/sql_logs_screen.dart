@@ -1,4 +1,5 @@
 import 'package:dblite/core/utils/my_toast.dart';
+import 'package:dblite/features/remote_db/providers/remote_db_provider.dart';
 import 'package:dblite/features/sqlite/models/sql_query_log.dart';
 import 'package:dblite/features/sqlite/providers/sqlite_db_provider.dart';
 import 'package:dblite/features/sqlite/widgets/clear_logs_confirmation_sheet.dart';
@@ -61,7 +62,7 @@ class _SqlLogsScreenState extends ConsumerState<SqlLogsScreen> {
     MyToast.success("Copied SQL query");
   }
 
-  void _confirmClearAll(BuildContext context) {
+  void _confirmClearAll(BuildContext context, bool isRemote) {
     ClearLogsConfirmationSheet.show(
       context,
       title: "Clear All Logs?",
@@ -69,7 +70,11 @@ class _SqlLogsScreenState extends ConsumerState<SqlLogsScreen> {
           "Are you sure you want to clear all query logs and execution history? This cannot be undone.",
       confirmText: "Clear All",
       onConfirm: () {
-        ref.read(sqliteDbProvider.notifier).clearQueryLogs();
+        if (isRemote) {
+          ref.read(remoteDbProvider.notifier).clearLogs();
+        } else {
+          ref.read(sqliteDbProvider.notifier).clearQueryLogs();
+        }
         MyToast.success("All logs cleared");
       },
     );
@@ -79,8 +84,10 @@ class _SqlLogsScreenState extends ConsumerState<SqlLogsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final state = ref.watch(sqliteDbProvider);
-    final allLogs = state.queryLogs;
+    final sqliteState = ref.watch(sqliteDbProvider);
+    final remoteState = ref.watch(remoteDbProvider);
+    final isRemote = sqliteState.config == null && remoteState.isConnected;
+    final allLogs = isRemote ? remoteState.queryLogs : sqliteState.queryLogs;
 
     final filteredLogs = allLogs.where((log) {
       switch (_currentFilter) {
@@ -123,7 +130,8 @@ class _SqlLogsScreenState extends ConsumerState<SqlLogsScreen> {
           IconButton(
             icon: const Icon(Icons.delete_sweep_outlined),
             tooltip: "Clear All Logs",
-            onPressed: allLogs.isEmpty ? null : () => _confirmClearAll(context),
+            onPressed:
+                allLogs.isEmpty ? null : () => _confirmClearAll(context, isRemote),
           ),
         ],
       ),

@@ -1,7 +1,7 @@
 import 'dart:io';
+import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/core/database/database_engine.dart';
 import 'package:dblite/core/database/database_engine_factory.dart';
-import 'package:dblite/core/utils/encryption_helper.dart';
 import 'package:dblite/core/utils/my_toast.dart';
 import 'package:dblite/features/home/models/db_history.dart';
 import 'package:dblite/features/home/providers/db_history_provider.dart';
@@ -9,6 +9,7 @@ import 'package:dblite/features/home/widgets/connect_remote_database_sheet.dart'
 import 'package:dblite/features/home/widgets/database_details_sheet.dart';
 import 'package:dblite/features/home/widgets/delete_database_confirmation_sheet.dart';
 import 'package:dblite/features/home/widgets/remove_history_confirmation_sheet.dart';
+import 'package:dblite/features/remote_db/providers/remote_db_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -28,40 +29,32 @@ class DbHistoryCard extends ConsumerWidget {
   final VoidCallback? onTap;
 
   DatabaseConnectionConfig _buildConfigFromHistory(DbHistory history) {
-    final engine = detectDatabaseEngine(history);
-    final decryptedPath = EncryptionHelper.decryptUri(history.dbPath);
-    final uri = Uri.tryParse(decryptedPath);
+    return buildConnectionConfigFromHistory(history);
+  }
 
-    String? username;
-    String? password;
-
-    if (uri != null && uri.userInfo.isNotEmpty) {
-      final parts = uri.userInfo.split(':');
-      final rawUser = parts.first;
-      if (rawUser.isNotEmpty) {
-        username = Uri.decodeComponent(rawUser);
-      }
-      if (parts.length > 1) {
-        final rawOrEncPass = parts.sublist(1).join(':');
-        password = EncryptionHelper.decrypt(Uri.decodeComponent(rawOrEncPass));
-      }
+  Future<void> _openDatabase(BuildContext context, WidgetRef ref) async {
+    final engine = detectDatabaseEngine(dbHistory);
+    if (engine == DatabaseEngineType.sqlite) {
+      onTap?.call();
+      return;
     }
 
-    return DatabaseConnectionConfig(
-      id: history.id.toString(),
-      name: history.dbName,
-      engineType: engine,
-      host: uri?.host.isNotEmpty == true ? uri!.host : 'localhost',
-      port: uri?.hasPort == true ? uri!.port : engine.defaultPort,
-      databaseName: (uri?.pathSegments.isNotEmpty == true
-          ? uri!.pathSegments.first
-          : 'default'),
-      username: username,
-      password: password,
-      useSsl: uri?.queryParameters['sslmode'] != 'disable',
-      connectionUri: decryptedPath,
-      lastAccessed: DateTime.now(),
-    );
+    if (ref.read(remoteDbProvider).isConnecting) return;
+
+    final config = buildConnectionConfigFromHistory(dbHistory);
+    final ok =
+        await ref.read(remoteDbProvider.notifier).connectAndOpen(config);
+    if (ok && context.mounted) {
+      if (engine == DatabaseEngineType.mongodb) {
+        context.goToMongo();
+      } else {
+        context.goToRemoteSql();
+      }
+    } else if (!ok && context.mounted) {
+      final err =
+          ref.read(remoteDbProvider).error ?? "Failed to connect to database";
+      MyToast.error(err);
+    }
   }
 
   Future<void> _testRemoteConnection(BuildContext context) async {
@@ -78,7 +71,8 @@ class DbHistoryCard extends ConsumerWidget {
         );
       }
     } catch (e) {
-      MyToast.error("Connection failed: $e");
+      final msg = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+      MyToast.error("Connection failed: $msg");
     }
   }
 
@@ -127,7 +121,6 @@ class DbHistoryCard extends ConsumerWidget {
     showConnectRemoteDatabaseSheet(context, existingHistory: dbHistory);
   }
 
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -136,12 +129,17 @@ class DbHistoryCard extends ConsumerWidget {
     final isSqlite = engine == DatabaseEngineType.sqlite;
     final engineIcon = getDatabaseEngineIcon(engine);
 
+    final targetConfig = !isSqlite ? _buildConfigFromHistory(dbHistory) : null;
+    final isConnecting = !isSqlite &&
+        ref.watch(remoteDbProvider).isConnecting &&
+        ref.watch(remoteDbProvider).config?.name == targetConfig?.name;
+
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: isSqlite ? onTap : () => _testRemoteConnection(context),
+          onTap: () => _openDatabase(context, ref),
           borderRadius: BorderRadius.circular(16.r),
           child: Container(
             padding: REdgeInsets.fromLTRB(10, 10, 0, 10),
@@ -178,7 +176,16 @@ class DbHistoryCard extends ConsumerWidget {
                     ),
                   ),
                   child: Center(
-                    child: Image.asset(engineIcon, fit: BoxFit.contain),
+                    child: isConnecting
+                        ? SizedBox(
+                            width: 20.r,
+                            height: 20.r,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: engine.accentColor,
+                            ),
+                          )
+                        : Image.asset(engineIcon, fit: BoxFit.contain),
                   ),
                 ),
                 Gap(12.w),
@@ -265,7 +272,7 @@ class DbHistoryCard extends ConsumerWidget {
                       DatabaseDetailsSheet.show(
                         context,
                         dbHistory: dbHistory,
-                        onOpen: onTap,
+                        onOpen: () => _openDatabase(context, ref),
                       );
                     } else if (val == 'edit') {
                       _editConnection(context);

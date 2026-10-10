@@ -63,6 +63,7 @@ class UniversalQueryResult {
   });
 
   bool get isSuccess => error == null;
+  bool get hasError => error != null;
 }
 
 class DatabaseConnectionConfig {
