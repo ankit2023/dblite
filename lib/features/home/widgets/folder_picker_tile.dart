@@ -2,6 +2,7 @@ import 'package:dblite/core/widgets/custom_explorer/custom_explorer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class FolderPickerTile extends StatelessWidget {
   const FolderPickerTile({
@@ -44,7 +45,7 @@ class FolderPickerTile extends StatelessWidget {
                 children: [
                   Text(
                     "Select File Location",
-                    style: TextStyle(
+                    style: GoogleFonts.outfit(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w600,
                     ),
@@ -52,7 +53,7 @@ class FolderPickerTile extends StatelessWidget {
                   Gap(2.h),
                   Text(
                     selectedPath,
-                    style: TextStyle(
+                    style: GoogleFonts.outfit(
                       fontSize: 11.sp,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),

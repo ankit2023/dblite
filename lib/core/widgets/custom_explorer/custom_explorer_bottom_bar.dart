@@ -59,7 +59,7 @@ class _CustomExplorerBottomBar extends StatelessWidget {
                         : onlyFolder
                         ? "Current Folder: ${currentPath != null ? p.basename(currentPath!) : ''}"
                         : "Select a file to continue",
-                    style: TextStyle(
+                    style: GoogleFonts.outfit(
                       fontSize: 13.sp,
                       fontWeight: isSelected
                           ? FontWeight.w600

@@ -81,7 +81,12 @@ class SqlTextEditingController extends TextEditingController {
         }
       }
 
-      children.add(TextSpan(text: matchText, style: matchStyle ?? style));
+      children.add(TextSpan(
+        text: matchText,
+        style: style != null && matchStyle != null
+            ? style.merge(matchStyle)
+            : (matchStyle ?? style),
+      ));
       lastMatchEnd = match.end;
     }
 

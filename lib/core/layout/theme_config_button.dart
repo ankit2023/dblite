@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class ThemeConfigButton extends StatelessWidget {
   const ThemeConfigButton({super.key});
@@ -52,7 +53,7 @@ class _ThemeConfigBottomSheet extends ConsumerWidget {
                 children: [
                   Text(
                     "Theme",
-                    style: TextStyle(
+                    style: GoogleFonts.outfit(
                       fontSize: 22.sp,
                       fontWeight: FontWeight.w700,
                     ),
@@ -112,7 +113,7 @@ class _ThemeConfigBottomSheet extends ConsumerWidget {
               padding: EdgeInsets.symmetric(horizontal: 16.w),
               child: Text(
                 "Accent Color",
-                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600),
+                style: GoogleFonts.outfit(fontSize: 16.sp, fontWeight: FontWeight.w600),
               ),
             ),
 
@@ -215,7 +216,7 @@ class _ThemeModeTile extends StatelessWidget {
             Gap(8.h),
             Text(
               label,
-              style: TextStyle(
+              style: GoogleFonts.outfit(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w600,
                 color: selected ? colorScheme.primary : colorScheme.onSurface,

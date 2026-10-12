@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 Future<void> showCreateDatabaseSheet(BuildContext context) async {
   await showModalBottomSheet(
@@ -48,9 +49,9 @@ class _CreateDatabaseSheetState extends ConsumerState<_CreateDatabaseSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               "Create Database",
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              style: GoogleFonts.outfit(fontSize: 20.sp, fontWeight: FontWeight.bold),
             ),
 
             Gap(20.h),

@@ -1,4 +1,4 @@
-import 'package:dblite/core/services/ad_service.dart';
+import 'package:dblite/core/services/banner_ad_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -17,64 +17,64 @@ class BannerAdWidget extends StatefulWidget {
 }
 
 class _BannerAdWidgetState extends State<BannerAdWidget> {
-  BannerAd? _bannerAd;
-  bool _isAdLoaded = false;
+  BannerSlot? _slot;
 
   @override
   void initState() {
     super.initState();
-    _loadAd();
+    _acquireSlot();
   }
 
-  void _loadAd() {
-    _bannerAd = BannerAd(
-      adUnitId: AdService.bannerAdUnitId,
-      request: const AdRequest(),
-      size: widget.adSize,
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          if (!mounted) {
-            ad.dispose();
-            return;
-          }
-          setState(() {
-            _isAdLoaded = true;
-          });
-        },
-        onAdFailedToLoad: (ad, err) {
-          debugPrint('BannerAd failed to load: $err');
-          ad.dispose();
-          if (mounted) {
-            setState(() {
-              _isAdLoaded = false;
-            });
-          }
-        },
-      ),
-    )..load();
+  void _acquireSlot() {
+    _slot = BannerAdManager.instance.acquireSlot();
+    if (_slot != null) {
+      BannerAdManager.instance.addListener(_slot!.id, _onSlotUpdated);
+    }
+  }
+
+  void _onSlotUpdated() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
   void dispose() {
-    _bannerAd?.dispose();
+    if (_slot != null) {
+      BannerAdManager.instance.removeListener(_slot!.id, _onSlotUpdated);
+      BannerAdManager.instance.releaseSlot(_slot!.id);
+      _slot = null;
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isKeyboardOpen =
-        widget.hideOnKeyboardOpen &&
+    final isKeyboardOpen = widget.hideOnKeyboardOpen &&
         MediaQuery.of(context).viewInsets.bottom > 0;
 
-    if (!_isAdLoaded || _bannerAd == null || isKeyboardOpen) {
+    if (isKeyboardOpen || _slot == null || !_slot!.isLoaded || _slot!.ad == null) {
       return const SizedBox.shrink();
     }
 
-    return Container(
-      alignment: Alignment.center,
-      width: _bannerAd!.size.width.toDouble(),
-      height: _bannerAd!.size.height.toDouble(),
-      child: AdWidget(ad: _bannerAd!),
+    final ad = _slot!.ad!;
+    return SafeArea(
+      top: false,
+      child: Container(
+        alignment: Alignment.center,
+        width: ad.size.width.toDouble(),
+        height: ad.size.height.toDouble(),
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          border: Border(
+            top: BorderSide(
+              color: Theme.of(context).dividerColor.withValues(alpha: 0.2),
+              width: 0.5,
+            ),
+          ),
+        ),
+        child: AdWidget(ad: ad),
+      ),
     );
   }
 }
