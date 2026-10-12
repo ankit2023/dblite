@@ -41,6 +41,9 @@ class AdService {
   static const int editorAdThreshold = 10;
   static const int docDetailsAdThreshold = 20;
 
+  static const Duration appResumeCooldown = Duration(seconds: 15);
+  static const Duration coldStartTimeLimit = Duration(seconds: 8);
+
   static int _editorOpenCount = 0;
   static int _docDetailsOpenCount = 0;
 
@@ -48,6 +51,7 @@ class AdService {
   static bool get isFullScreenAdShowing => _isFullScreenAdShowing;
 
   static DateTime? _pausedTime;
+  static DateTime? _lastFullScreenAdDismissedTime;
   static AppLifecycleListener? _lifecycleListener;
 
   // --- INITIALIZATION ---
@@ -72,13 +76,26 @@ class AdService {
     _lifecycleListener?.dispose();
     _lifecycleListener = AppLifecycleListener(
       onPause: () {
-        _pausedTime = DateTime.now();
+        if (!_isFullScreenAdShowing) {
+          _pausedTime = DateTime.now();
+        }
       },
       onResume: () {
+        if (_isFullScreenAdShowing) {
+          _pausedTime = null;
+          return;
+        }
         if (_pausedTime != null) {
           final elapsed = DateTime.now().difference(_pausedTime!);
           _pausedTime = null;
-          if (elapsed >= const Duration(minutes: 30)) {
+
+          final now = DateTime.now();
+          final dismissedRecently =
+              _lastFullScreenAdDismissedTime != null &&
+              now.difference(_lastFullScreenAdDismissedTime!) <
+                  appResumeCooldown;
+
+          if (elapsed >= appResumeCooldown && !dismissedRecently) {
             showAppOpenAd();
           }
         }
@@ -93,13 +110,30 @@ class AdService {
   static bool _isAppOpenAdLoading = false;
   static DateTime? _appOpenLoadTime;
   static bool _hasShownColdStartAd = false;
+  static DateTime? _coldStartRequestTime;
+  static final List<VoidCallback> _appOpenLoadedCallbacks = [];
+  static final List<VoidCallback> _appOpenFailedCallbacks = [];
 
-  static void loadAppOpenAd({VoidCallback? onLoaded}) {
-    if (_isAppOpenAdLoading) return;
-    if (_appOpenAd != null && _isAppOpenAdValid()) {
-      onLoaded?.call();
-      return;
+  static void loadAppOpenAd({VoidCallback? onLoaded, VoidCallback? onFailed}) {
+    if (_appOpenAd != null) {
+      if (_isAppOpenAdValid()) {
+        onLoaded?.call();
+        return;
+      } else {
+        _appOpenAd?.dispose();
+        _appOpenAd = null;
+        _appOpenLoadTime = null;
+      }
     }
+
+    if (onLoaded != null) {
+      _appOpenLoadedCallbacks.add(onLoaded);
+    }
+    if (onFailed != null) {
+      _appOpenFailedCallbacks.add(onFailed);
+    }
+
+    if (_isAppOpenAdLoading) return;
 
     _isAppOpenAdLoading = true;
     AppOpenAd.load(
@@ -110,12 +144,27 @@ class AdService {
           _appOpenAd = ad;
           _appOpenLoadTime = DateTime.now();
           _isAppOpenAdLoading = false;
-          onLoaded?.call();
+          debugPrint('AppOpenAd loaded successfully.');
+
+          final callbacks = List<VoidCallback>.from(_appOpenLoadedCallbacks);
+          _appOpenLoadedCallbacks.clear();
+          _appOpenFailedCallbacks.clear();
+          for (final callback in callbacks) {
+            callback();
+          }
         },
         onAdFailedToLoad: (error) {
           _appOpenAd = null;
+          _appOpenLoadTime = null;
           _isAppOpenAdLoading = false;
           debugPrint('AppOpenAd failed to load: $error');
+
+          final callbacks = List<VoidCallback>.from(_appOpenFailedCallbacks);
+          _appOpenLoadedCallbacks.clear();
+          _appOpenFailedCallbacks.clear();
+          for (final callback in callbacks) {
+            callback();
+          }
         },
       ),
     );
@@ -136,10 +185,16 @@ class AdService {
     if (_appOpenAd != null && _isAppOpenAdValid()) {
       _isFullScreenAdShowing = true;
       _appOpenAd!.fullScreenContentCallback = FullScreenContentCallback(
+        onAdShowedFullScreenContent: (ad) {
+          debugPrint('AppOpenAd presented full screen content.');
+        },
         onAdDismissedFullScreenContent: (ad) {
+          debugPrint('AppOpenAd dismissed.');
           ad.dispose();
           _appOpenAd = null;
+          _appOpenLoadTime = null;
           _isFullScreenAdShowing = false;
+          _lastFullScreenAdDismissedTime = DateTime.now();
           onAdDismissed?.call();
           loadAppOpenAd();
         },
@@ -147,7 +202,9 @@ class AdService {
           debugPrint('AppOpenAd failed to show: $error');
           ad.dispose();
           _appOpenAd = null;
+          _appOpenLoadTime = null;
           _isFullScreenAdShowing = false;
+          _lastFullScreenAdDismissedTime = DateTime.now();
           onAdDismissed?.call();
           loadAppOpenAd();
         },
@@ -158,16 +215,40 @@ class AdService {
         onLoaded: () {
           if (!_isFullScreenAdShowing) {
             showAppOpenAd(onAdDismissed: onAdDismissed);
+          } else {
+            onAdDismissed?.call();
           }
+        },
+        onFailed: () {
+          onAdDismissed?.call();
         },
       );
     }
   }
 
-  static void showAppOpenAdOnColdStart() {
+  static void showAppOpenAdOnColdStart({
+    Duration timeout = coldStartTimeLimit,
+  }) {
     if (_hasShownColdStartAd) return;
     _hasShownColdStartAd = true;
-    showAppOpenAd();
+    _coldStartRequestTime = DateTime.now();
+
+    if (_appOpenAd != null && _isAppOpenAdValid()) {
+      showAppOpenAd();
+    } else {
+      loadAppOpenAd(
+        onLoaded: () {
+          if (_coldStartRequestTime != null &&
+              DateTime.now().difference(_coldStartRequestTime!) <= timeout) {
+            showAppOpenAd();
+          } else {
+            debugPrint(
+              'AppOpenAd loaded after cold start window; held for resume.',
+            );
+          }
+        },
+      );
+    }
   }
 
   // Alias for backward compatibility
@@ -182,9 +263,26 @@ class AdService {
   // ==========================================
   static InterstitialAd? _interstitialAd;
   static bool _isInterstitialAdLoading = false;
+  static final List<VoidCallback> _interstitialLoadedCallbacks = [];
+  static final List<VoidCallback> _interstitialFailedCallbacks = [];
 
-  static void loadInterstitialAd({VoidCallback? onLoaded}) {
-    if (_isInterstitialAdLoading || _interstitialAd != null) return;
+  static void loadInterstitialAd({
+    VoidCallback? onLoaded,
+    VoidCallback? onFailed,
+  }) {
+    if (_interstitialAd != null) {
+      onLoaded?.call();
+      return;
+    }
+
+    if (onLoaded != null) {
+      _interstitialLoadedCallbacks.add(onLoaded);
+    }
+    if (onFailed != null) {
+      _interstitialFailedCallbacks.add(onFailed);
+    }
+
+    if (_isInterstitialAdLoading) return;
     _isInterstitialAdLoading = true;
 
     InterstitialAd.load(
@@ -194,12 +292,30 @@ class AdService {
         onAdLoaded: (ad) {
           _interstitialAd = ad;
           _isInterstitialAdLoading = false;
-          onLoaded?.call();
+          debugPrint('InterstitialAd loaded successfully.');
+
+          final callbacks = List<VoidCallback>.from(
+            _interstitialLoadedCallbacks,
+          );
+          _interstitialLoadedCallbacks.clear();
+          _interstitialFailedCallbacks.clear();
+          for (final callback in callbacks) {
+            callback();
+          }
         },
         onAdFailedToLoad: (error) {
           _interstitialAd = null;
           _isInterstitialAdLoading = false;
           debugPrint('InterstitialAd failed to load: $error');
+
+          final callbacks = List<VoidCallback>.from(
+            _interstitialFailedCallbacks,
+          );
+          _interstitialLoadedCallbacks.clear();
+          _interstitialFailedCallbacks.clear();
+          for (final callback in callbacks) {
+            callback();
+          }
         },
       ),
     );
@@ -214,10 +330,15 @@ class AdService {
     if (_interstitialAd != null) {
       _isFullScreenAdShowing = true;
       _interstitialAd!.fullScreenContentCallback = FullScreenContentCallback(
+        onAdShowedFullScreenContent: (ad) {
+          debugPrint('InterstitialAd presented full screen content.');
+        },
         onAdDismissedFullScreenContent: (ad) {
+          debugPrint('InterstitialAd dismissed.');
           ad.dispose();
           _interstitialAd = null;
           _isFullScreenAdShowing = false;
+          _lastFullScreenAdDismissedTime = DateTime.now();
           onAdDismissed?.call();
           loadInterstitialAd();
         },
@@ -226,6 +347,7 @@ class AdService {
           ad.dispose();
           _interstitialAd = null;
           _isFullScreenAdShowing = false;
+          _lastFullScreenAdDismissedTime = DateTime.now();
           onAdDismissed?.call();
           loadInterstitialAd();
         },
@@ -236,7 +358,12 @@ class AdService {
         onLoaded: () {
           if (!_isFullScreenAdShowing) {
             showInterstitialAd(onAdDismissed: onAdDismissed);
+          } else {
+            onAdDismissed?.call();
           }
+        },
+        onFailed: () {
+          onAdDismissed?.call();
         },
       );
     }
@@ -285,10 +412,34 @@ class AdService {
 
   static void dispose() {
     _lifecycleListener?.dispose();
+    _lifecycleListener = null;
     _appOpenAd?.dispose();
     _appOpenAd = null;
+    _appOpenLoadTime = null;
+    _appOpenLoadedCallbacks.clear();
+    _appOpenFailedCallbacks.clear();
     _interstitialAd?.dispose();
     _interstitialAd = null;
+    _interstitialLoadedCallbacks.clear();
+    _interstitialFailedCallbacks.clear();
     BannerAdManager.instance.disposeAll();
+  }
+
+  @visibleForTesting
+  static void resetForTesting() {
+    _hasShownColdStartAd = false;
+    _coldStartRequestTime = null;
+    _appOpenAd = null;
+    _appOpenLoadTime = null;
+    _isAppOpenAdLoading = false;
+    _appOpenLoadedCallbacks.clear();
+    _appOpenFailedCallbacks.clear();
+    _interstitialAd = null;
+    _isInterstitialAdLoading = false;
+    _interstitialLoadedCallbacks.clear();
+    _interstitialFailedCallbacks.clear();
+    _isFullScreenAdShowing = false;
+    _pausedTime = null;
+    _lastFullScreenAdDismissedTime = null;
   }
 }

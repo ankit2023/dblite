@@ -586,6 +586,7 @@ class _MongoScreenState extends ConsumerState<MongoScreen>
 
           return ChoiceChip(
             label: Text(coll),
+            showCheckmark: false,
             selected: isSelected,
             labelStyle: GoogleFonts.outfit(
               fontSize: 12.sp,
