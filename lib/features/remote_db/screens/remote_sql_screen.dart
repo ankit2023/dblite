@@ -2,9 +2,7 @@ import 'dart:async';
 import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/config/theme/app_colors.dart';
 import 'package:dblite/core/database/database_engine.dart';
-import 'package:dblite/core/services/ad_service.dart';
 import 'package:dblite/core/utils/my_toast.dart';
-import 'package:dblite/core/widgets/banner_ad_widget.dart';
 import 'package:dblite/features/remote_db/models/remote_db_state.dart';
 import 'package:dblite/features/remote_db/providers/remote_db_provider.dart';
 import 'package:dblite/features/remote_db/widgets/remote_sql_terminal_sheet.dart';
@@ -48,7 +46,6 @@ class _RemoteSqlScreenState extends ConsumerState<RemoteSqlScreen> {
   @override
   void initState() {
     super.initState();
-    AdService.trackEditorOpen();
     _remoteDbNotifier = ref.read(remoteDbProvider.notifier);
   }
 
@@ -491,8 +488,6 @@ class _RemoteSqlScreenState extends ConsumerState<RemoteSqlScreen> {
                       ],
                     ),
                   ),
-
-                  const BannerAdWidget(),
                 ],
               ),
       ),
@@ -581,74 +576,71 @@ class _RemoteSqlScreenState extends ConsumerState<RemoteSqlScreen> {
                 final isSelected = state.activeTableOrCollection == table;
 
                 return ChoiceChip(
-                    checkmarkColor: AppColors.white,
-                    showCheckmark: false,
-                    label: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.table_chart_rounded,
-                          size: 14.sp,
-                          color: isSelected ? Colors.white : theme.primaryColor,
-                        ),
+                  checkmarkColor: AppColors.white,
+                  showCheckmark: false,
+                  label: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.table_chart_rounded,
+                        size: 14.sp,
+                        color: isSelected ? Colors.white : theme.primaryColor,
+                      ),
+                      Gap(6.w),
+                      Text(table),
+                      if (isSelected && state.activeTableRowCount != null) ...[
                         Gap(6.w),
-                        Text(table),
-                        if (isSelected &&
-                            state.activeTableRowCount != null) ...[
-                          Gap(6.w),
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 5.w,
-                              vertical: 1.h,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(10.r),
-                            ),
-                            child: Text(
-                              "${state.activeTableRowCount}",
-                              style: GoogleFonts.outfit(
-                                fontSize: 10.sp,
-                                color: Colors.white,
-                              ),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 5.w,
+                            vertical: 1.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.25),
+                            borderRadius: BorderRadius.circular(10.r),
+                          ),
+                          child: Text(
+                            "${state.activeTableRowCount}",
+                            style: GoogleFonts.outfit(
+                              fontSize: 10.sp,
+                              color: Colors.white,
                             ),
                           ),
-                        ],
+                        ),
                       ],
-                    ),
-                    selected: isSelected,
-                    selectedColor: theme.primaryColor,
-                    labelStyle: GoogleFonts.outfit(
-                      fontSize: 12.sp,
-                      fontWeight: isSelected
-                          ? FontWeight.bold
-                          : FontWeight.w500,
+                    ],
+                  ),
+                  selected: isSelected,
+                  selectedColor: theme.primaryColor,
+                  labelStyle: GoogleFonts.outfit(
+                    fontSize: 12.sp,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                    color: isSelected
+                        ? Colors.white
+                        : (isDark ? Colors.white70 : Colors.black87),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                    side: BorderSide(
                       color: isSelected
-                          ? Colors.white
-                          : (isDark ? Colors.white70 : Colors.black87),
+                          ? theme.primaryColor
+                          : theme.dividerColor.withValues(alpha: 0.6),
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                      side: BorderSide(
-                        color: isSelected
-                            ? theme.primaryColor
-                            : theme.dividerColor.withValues(alpha: 0.6),
-                      ),
-                    ),
-                    onSelected: (_) {
-                      setState(() {
-                        _selectedRowIndices.clear();
-                        _filterCriteria = null;
-                        _isSearching = false;
-                        _searchController.clear();
-                        _currentSearchText = "";
-                      });
-                      ref
-                          .read(remoteDbProvider.notifier)
-                          .selectTableOrCollection(table);
-                    },
-                  );
-                },
+                  ),
+                  onSelected: (_) {
+                    setState(() {
+                      _selectedRowIndices.clear();
+                      _filterCriteria = null;
+                      _isSearching = false;
+                      _searchController.clear();
+                      _currentSearchText = "";
+                    });
+                    ref
+                        .read(remoteDbProvider.notifier)
+                        .selectTableOrCollection(table);
+                  },
+                );
+              },
             ),
           ),
         ],

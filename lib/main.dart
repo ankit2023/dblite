@@ -1,7 +1,6 @@
 import 'package:dblite/config/routes/router_provider.dart';
 import 'package:dblite/config/theme/app_theme.dart';
 import 'package:dblite/config/theme/app_theme_provider.dart';
-import 'package:dblite/core/services/ad_service.dart';
 import 'package:dblite/core/utils/shared_preference_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,7 +20,8 @@ void main() async {
   };
   WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
     final errStr = error.toString().toLowerCase();
-    final isSocketNoise = errStr.contains('socketexception') ||
+    final isSocketNoise =
+        errStr.contains('socketexception') ||
         errStr.contains('connection reset') ||
         errStr.contains('broken pipe') ||
         errStr.contains('errno = 104');
@@ -36,7 +36,6 @@ void main() async {
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
-  await AdService.initialize();
   final pref = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(
@@ -54,14 +53,6 @@ class MyApp extends ConsumerStatefulWidget {
 }
 
 class _MyAppState extends ConsumerState<MyApp> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      AdService.showAppOpenAdOnColdStart();
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
@@ -97,4 +88,3 @@ class _MyAppState extends ConsumerState<MyApp> {
     );
   }
 }
-

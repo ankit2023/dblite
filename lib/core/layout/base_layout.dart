@@ -3,7 +3,6 @@ import 'package:dblite/core/layout/custom_bottom_navbar.dart';
 import 'package:dblite/core/layout/theme_appearance_sheet.dart';
 import 'package:dblite/core/utils/app_images.dart';
 import 'package:dblite/core/utils/my_toast.dart';
-import 'package:dblite/core/widgets/banner_ad_widget.dart';
 import 'package:dblite/features/home/providers/db_history_provider.dart';
 import 'package:dblite/features/sqlite/providers/sqlite_db_provider.dart';
 import 'package:flutter/material.dart';
@@ -292,7 +291,6 @@ class _BaseLayoutState extends ConsumerState<BaseLayout> {
                 );
               },
             ),
-            const BannerAdWidget(),
           ],
         ),
       ),
