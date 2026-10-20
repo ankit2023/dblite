@@ -1,9 +1,10 @@
 import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/config/theme/app_colors.dart';
+import 'package:dblite/core/ads/ad_manager.dart';
+import 'package:dblite/core/ads/widgets/app_banner_ad.dart';
 import 'package:dblite/core/extensions/app_storage_preference.dart';
 import 'package:dblite/core/utils/app_images.dart';
 import 'package:dblite/core/utils/shared_preference_provider.dart';
-import 'package:dblite/core/widgets/banner_ad_widget.dart';
 import 'package:dblite/features/onboarding/models/onboarding_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,7 +12,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
-
 
 part 'db_lite_illustration.dart';
 part 'multi_db_illustration.dart';
@@ -86,11 +86,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
         statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
-        systemNavigationBarColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
-        systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        systemNavigationBarColor: isDark
+            ? AppColors.darkBackground
+            : AppColors.lightBackground,
+        systemNavigationBarIconBrightness: isDark
+            ? Brightness.light
+            : Brightness.dark,
       ),
       child: Scaffold(
-        bottomNavigationBar: const BannerAdWidget(),
         body: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -111,7 +114,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             child: Column(
               children: [
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 8.h,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
@@ -193,9 +199,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                 ),
 
+                // Large Banner Ad
+                AppBannerAd(
+                  adUnitId: AdManager.onboardingBannerAdUnitId,
+                  size: AdManager.onboardingAdSize,
+                  padding: EdgeInsets.symmetric(vertical: 4.h),
+                ),
 
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 24.w,
+                    vertical: 16.h,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -241,7 +256,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                         fontSize: 15.sp,
                                         fontWeight: FontWeight.bold,
                                       ),
-
                                     ),
                                     Gap(8.w),
                                     Icon(
@@ -279,4 +293,3 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 }
-

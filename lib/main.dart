@@ -1,7 +1,6 @@
 import 'package:dblite/config/routes/router_provider.dart';
 import 'package:dblite/config/theme/app_theme.dart';
 import 'package:dblite/config/theme/app_theme_provider.dart';
-import 'package:dblite/core/services/ad_service.dart';
 import 'package:dblite/core/utils/shared_preference_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:toastification/toastification.dart';
+import 'package:dblite/core/ads/ad_manager.dart';
+import 'package:dblite/core/ads/ad_lifecycle_manager.dart';
 
 import 'package:google_fonts/google_fonts.dart';
 
@@ -21,7 +22,8 @@ void main() async {
   };
   WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
     final errStr = error.toString().toLowerCase();
-    final isSocketNoise = errStr.contains('socketexception') ||
+    final isSocketNoise =
+        errStr.contains('socketexception') ||
         errStr.contains('connection reset') ||
         errStr.contains('broken pipe') ||
         errStr.contains('errno = 104');
@@ -36,7 +38,15 @@ void main() async {
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
-  await AdService.initialize();
+
+  // Initialize Google Mobile Ads SDK & preload frequent ad placements
+  try {
+    await AdManager.initialize();
+    AdLifecycleManager.instance.preloadAll();
+  } catch (e) {
+    debugPrint('AdManager initialization error: $e');
+  }
+
   final pref = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(
@@ -54,14 +64,6 @@ class MyApp extends ConsumerStatefulWidget {
 }
 
 class _MyAppState extends ConsumerState<MyApp> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      AdService.showAppOpenAdOnColdStart();
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
@@ -97,4 +99,3 @@ class _MyAppState extends ConsumerState<MyApp> {
     );
   }
 }
-

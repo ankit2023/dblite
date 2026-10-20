@@ -1,6 +1,6 @@
-import 'package:dblite/core/services/ad_service.dart';
+import 'package:dblite/core/ads/ad_lifecycle_manager.dart';
+import 'package:dblite/core/ads/widgets/cached_banner_ad.dart';
 import 'package:dblite/core/utils/my_toast.dart';
-import 'package:dblite/core/widgets/banner_ad_widget.dart';
 import 'package:dblite/features/docs/models/sql_category.dart';
 import 'package:dblite/features/docs/models/sql_commands.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +9,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-
 
 class DocDetailsScreen extends StatefulWidget {
   final SqlCommands doc;
@@ -22,17 +21,10 @@ class DocDetailsScreen extends StatefulWidget {
 
 class _DocDetailsScreenState extends State<DocDetailsScreen> {
   @override
-  void initState() {
-    super.initState();
-    AdService.trackDocDetailsOpen();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      bottomNavigationBar: const BannerAdWidget(),
       appBar: AppBar(
         title: Text(widget.doc.name),
         leading: IconButton(
@@ -88,7 +80,10 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
 
             Text(
               "Syntax",
-              style: GoogleFonts.outfit(fontSize: 18.sp, fontWeight: FontWeight.bold),
+              style: GoogleFonts.outfit(
+                fontSize: 18.sp,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             Gap(4.h),
             CodeBlock(
@@ -100,7 +95,10 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
             if (widget.doc.examples.isNotEmpty) ...[
               Text(
                 "Examples",
-                style: GoogleFonts.outfit(fontSize: 18.sp, fontWeight: FontWeight.bold),
+                style: GoogleFonts.outfit(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               Gap(8.h),
               ...widget.doc.examples.map((example) {
@@ -133,7 +131,9 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
               Container(
                 padding: EdgeInsets.all(14.r),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.15 : 0.08),
+                  color: const Color(
+                    0xFFF59E0B,
+                  ).withValues(alpha: isDark ? 0.15 : 0.08),
                   borderRadius: BorderRadius.circular(12.r),
                   border: Border.all(
                     color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
@@ -166,7 +166,9 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
                             widget.doc.tip!,
                             style: GoogleFonts.outfit(
                               fontSize: 13.sp,
-                              color: isDark ? Colors.grey[300] : Colors.grey[800],
+                              color: isDark
+                                  ? Colors.grey[300]
+                                  : Colors.grey[800],
                               height: 1.4,
                             ),
                           ),
@@ -178,7 +180,6 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
               ),
             ],
 
-
             if (widget.doc.tags.isNotEmpty) ...[
               Gap(20.h),
               Wrap(
@@ -186,7 +187,10 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
                 runSpacing: 6.h,
                 children: widget.doc.tags.map((tag) {
                   return Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 8.w,
+                      vertical: 4.h,
+                    ),
                     decoration: BoxDecoration(
                       color: isDark
                           ? Colors.white.withValues(alpha: 0.06)
@@ -207,6 +211,13 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
             ],
             Gap(20.h),
           ],
+        ),
+      ),
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: CachedBannerAd(
+          placement: AdPlacement.docDetails,
+          showBorder: true,
         ),
       ),
     );

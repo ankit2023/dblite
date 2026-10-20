@@ -1,7 +1,6 @@
 import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/core/utils/my_toast.dart';
 import 'package:dblite/core/widgets/custom_explorer/custom_explorer.dart';
-
 import 'package:dblite/core/database/database_engine.dart';
 import 'package:dblite/features/home/providers/db_history_provider.dart';
 import 'package:dblite/features/home/widgets/connect_remote_database_sheet.dart';
@@ -192,7 +191,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               dbPath: history.dbPath,
                             );
                       } else {
-                        final config = buildConnectionConfigFromHistory(history);
+                        final config = buildConnectionConfigFromHistory(
+                          history,
+                        );
                         final ok = await ref
                             .read(remoteDbProvider.notifier)
                             .connectAndOpen(config);
@@ -203,7 +204,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             context.goToRemoteSql();
                           }
                         } else if (!ok) {
-                          final err = ref.read(remoteDbProvider).error ??
+                          final err =
+                              ref.read(remoteDbProvider).error ??
                               "Failed to connect to database";
                           MyToast.error(err);
                         }
