@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/config/theme/app_colors.dart';
+import 'package:dblite/core/ads/ad_lifecycle_manager.dart';
+import 'package:dblite/core/ads/widgets/cached_banner_ad.dart';
 import 'package:dblite/core/utils/my_toast.dart';
 import 'package:dblite/features/sqlite/models/sqlite_db_state.dart';
 import 'package:dblite/features/sqlite/providers/sqlite_db_provider.dart';
@@ -342,6 +344,13 @@ class _SqliteScreenState extends ConsumerState<SqliteScreen> {
               ),
             ),
           ],
+        ),
+        bottomNavigationBar: const SafeArea(
+          top: false,
+          child: CachedBannerAd(
+            placement: AdPlacement.editor,
+            showBorder: true,
+          ),
         ),
       ),
     );

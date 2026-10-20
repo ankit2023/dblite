@@ -1,5 +1,7 @@
 import 'package:dblite/config/routes/app_routes.dart';
 import 'package:dblite/config/theme/app_colors.dart';
+import 'package:dblite/core/ads/ad_manager.dart';
+import 'package:dblite/core/ads/widgets/app_banner_ad.dart';
 import 'package:dblite/core/extensions/app_storage_preference.dart';
 import 'package:dblite/core/utils/app_images.dart';
 import 'package:dblite/core/utils/shared_preference_provider.dart';
@@ -195,6 +197,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       );
                     },
                   ),
+                ),
+
+                // Large Banner Ad
+                AppBannerAd(
+                  adUnitId: AdManager.onboardingBannerAdUnitId,
+                  size: AdManager.onboardingAdSize,
+                  padding: EdgeInsets.symmetric(vertical: 4.h),
                 ),
 
                 Padding(

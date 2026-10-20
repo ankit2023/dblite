@@ -1,3 +1,5 @@
+import 'package:dblite/core/ads/ad_lifecycle_manager.dart';
+import 'package:dblite/core/ads/widgets/cached_banner_ad.dart';
 import 'package:dblite/core/utils/my_toast.dart';
 import 'package:dblite/features/docs/models/sql_category.dart';
 import 'package:dblite/features/docs/models/sql_commands.dart';
@@ -209,6 +211,13 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
             ],
             Gap(20.h),
           ],
+        ),
+      ),
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: CachedBannerAd(
+          placement: AdPlacement.docDetails,
+          showBorder: true,
         ),
       ),
     );

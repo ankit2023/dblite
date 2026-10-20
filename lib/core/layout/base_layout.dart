@@ -1,4 +1,6 @@
 import 'package:dblite/config/routes/app_routes.dart';
+import 'package:dblite/core/ads/ad_manager.dart';
+import 'package:dblite/core/ads/widgets/app_banner_ad.dart';
 import 'package:dblite/core/layout/custom_bottom_navbar.dart';
 import 'package:dblite/core/layout/theme_appearance_sheet.dart';
 import 'package:dblite/core/utils/app_images.dart';
@@ -290,6 +292,13 @@ class _BaseLayoutState extends ConsumerState<BaseLayout> {
                   onTap: _onBottomNavTap,
                 );
               },
+            ),
+            SafeArea(
+              top: false,
+              child: AppBannerAd(
+                adUnitId: AdManager.homeBannerAdUnitId,
+                size: AdManager.defaultAdSize,
+              ),
             ),
           ],
         ),

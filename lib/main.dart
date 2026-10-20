@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:toastification/toastification.dart';
+import 'package:dblite/core/ads/ad_manager.dart';
+import 'package:dblite/core/ads/ad_lifecycle_manager.dart';
 
 import 'package:google_fonts/google_fonts.dart';
 
@@ -36,6 +38,15 @@ void main() async {
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
+
+  // Initialize Google Mobile Ads SDK & preload frequent ad placements
+  try {
+    await AdManager.initialize();
+    AdLifecycleManager.instance.preloadAll();
+  } catch (e) {
+    debugPrint('AdManager initialization error: $e');
+  }
+
   final pref = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(
