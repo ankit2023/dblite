@@ -14,6 +14,9 @@ class AdManager {
   // ===========================================================================
   // Android Test Banner: https://developers.google.com/admob/android/test-ads
   static const String _testBannerId = 'ca-app-pub-3940256099942544/6300978111';
+  // Android Test Interstitial: https://developers.google.com/admob/android/test-ads
+  static const String _testInterstitialId =
+      'ca-app-pub-3940256099942544/1033173712';
 
   // ===========================================================================
   // Production Ad Units
@@ -22,10 +25,8 @@ class AdManager {
       'ca-app-pub-6431086869827222/5345191945';
   static const String _prodHomeBannerId =
       'ca-app-pub-6431086869827222/7720681023';
-  static const String _prodDocDetailsBannerId =
-      'ca-app-pub-6431086869827222/5203073751';
-  static const String _prodEditorBannerId =
-      'ca-app-pub-6431086869827222/9649585226';
+  static const String _prodInterstitialId =
+      'ca-app-pub-6431086869827222/9477094757';
 
   // ===========================================================================
   // Dynamic Ad Unit Resolvers (Switches between Test & Production)
@@ -36,11 +37,10 @@ class AdManager {
   static String get homeBannerAdUnitId =>
       isDebug ? _testBannerId : _prodHomeBannerId;
 
-  static String get docDetailsBannerAdUnitId =>
-      isDebug ? _testBannerId : _prodDocDetailsBannerId;
+  static String get interstitialAdUnitId =>
+      isDebug ? _testInterstitialId : _prodInterstitialId;
 
-  static String get editorBannerAdUnitId =>
-      isDebug ? _testBannerId : _prodEditorBannerId;
+  static String get prodInterstitialAdUnitId => _prodInterstitialId;
 
   // ===========================================================================
   // Ad Sizes

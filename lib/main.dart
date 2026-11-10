@@ -9,7 +9,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:toastification/toastification.dart';
 import 'package:dblite/core/ads/ad_manager.dart';
-import 'package:dblite/core/ads/ad_lifecycle_manager.dart';
+import 'package:dblite/core/ads/interstitial_ad_manager.dart';
 
 import 'package:google_fonts/google_fonts.dart';
 
@@ -39,15 +39,16 @@ void main() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  // Initialize Google Mobile Ads SDK & preload frequent ad placements
+  final pref = await SharedPreferences.getInstance();
+
+  // Initialize Google Mobile Ads SDK & preload interstitial ads
   try {
     await AdManager.initialize();
-    AdLifecycleManager.instance.preloadAll();
+    await InterstitialAdManager.instance.init(pref);
   } catch (e) {
     debugPrint('AdManager initialization error: $e');
   }
 
-  final pref = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(
       overrides: [sharedPreferenceProvider.overrideWithValue(pref)],

@@ -1,5 +1,4 @@
-import 'package:dblite/core/ads/ad_lifecycle_manager.dart';
-import 'package:dblite/core/ads/widgets/cached_banner_ad.dart';
+import 'package:dblite/core/ads/interstitial_ad_manager.dart';
 import 'package:dblite/core/utils/my_toast.dart';
 import 'package:dblite/features/docs/models/sql_category.dart';
 import 'package:dblite/features/docs/models/sql_commands.dart';
@@ -20,6 +19,14 @@ class DocDetailsScreen extends StatefulWidget {
 }
 
 class _DocDetailsScreenState extends State<DocDetailsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      InterstitialAdManager.instance.onDocDetailsOpened();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -211,13 +218,6 @@ class _DocDetailsScreenState extends State<DocDetailsScreen> {
             ],
             Gap(20.h),
           ],
-        ),
-      ),
-      bottomNavigationBar: const SafeArea(
-        top: false,
-        child: CachedBannerAd(
-          placement: AdPlacement.docDetails,
-          showBorder: true,
         ),
       ),
     );

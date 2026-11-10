@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dblite/core/ads/interstitial_ad_manager.dart';
 import 'package:dblite/core/extensions/error_formatter_ext.dart';
 import 'package:dblite/features/home/providers/db_history_provider.dart';
 import 'package:dblite/features/sqlite/models/column_info.dart';
@@ -83,6 +84,7 @@ class SqliteDbNotifier extends Notifier<SqliteDbState> {
           .saveHistory(dbName: dbName, dbPath: dbPath);
 
       await fetchDatabaseMetadata();
+      unawaited(InterstitialAdManager.instance.onSqliteDatabaseCreated());
     } catch (e) {
       state = state.copyWith(isDbLoading: false, error: e.formattedMessage);
     }
@@ -121,6 +123,7 @@ class SqliteDbNotifier extends Notifier<SqliteDbState> {
           .saveHistory(dbName: dbName, dbPath: dbPath);
 
       await fetchDatabaseMetadata();
+      unawaited(InterstitialAdManager.instance.onDatabaseOpened());
     } catch (e) {
       state = state.copyWith(isDbLoading: false, error: e.formattedMessage);
     }
