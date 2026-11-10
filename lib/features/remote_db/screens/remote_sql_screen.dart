@@ -458,7 +458,10 @@ class _RemoteSqlScreenState extends ConsumerState<RemoteSqlScreen> {
                           if (state.config != null) {
                             ref
                                 .read(remoteDbProvider.notifier)
-                                .connectAndOpen(state.config!);
+                                .connectAndOpen(
+                                  state.config!,
+                                  isReconnect: true,
+                                );
                           }
                         },
                         icon: const Icon(Icons.refresh_rounded),

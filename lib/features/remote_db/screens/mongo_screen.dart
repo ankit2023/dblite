@@ -497,7 +497,10 @@ class _MongoScreenState extends ConsumerState<MongoScreen>
                 if (state.config != null) {
                   ref
                       .read(remoteDbProvider.notifier)
-                      .connectAndOpen(state.config!);
+                      .connectAndOpen(
+                        state.config!,
+                        isReconnect: true,
+                      );
                 }
               },
               icon: const Icon(Icons.refresh_rounded),

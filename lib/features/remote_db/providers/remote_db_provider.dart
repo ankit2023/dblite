@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:dblite/core/ads/interstitial_ad_manager.dart';
 import 'package:dblite/core/database/database_engine.dart';
 import 'package:dblite/core/database/database_engine_factory.dart';
 import 'package:dblite/core/database/engines/mongo_engine.dart';
@@ -60,7 +61,10 @@ class RemoteDbNotifier extends Notifier<RemoteDbState> {
 
   DatabaseEngine? get currentEngine => _engine;
 
-  Future<bool> connectAndOpen(DatabaseConnectionConfig config) async {
+  Future<bool> connectAndOpen(
+    DatabaseConnectionConfig config, {
+    bool isReconnect = false,
+  }) async {
     if (state.isConnecting) return false;
 
     try {
@@ -92,6 +96,10 @@ class RemoteDbNotifier extends Notifier<RemoteDbState> {
 
       // Fetch metadata for other tables in background without blocking screen opening
       unawaited(fetchMetadataForAllTables(tables));
+
+      if (!isReconnect) {
+        unawaited(InterstitialAdManager.instance.onDatabaseOpened());
+      }
 
       return true;
     } catch (e) {
